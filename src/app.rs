@@ -11,6 +11,8 @@ pub(crate) enum Message {
     Launched,
     ToggleMenu,
     CloseMenu,
+    /// Phone: the system Back (Alt+Left from the compositor)
+    PhoneBack,
     OpenShortcuts,
     CloseShortcuts,
     Dialog(enzui_widgets::modal_host::DialogEvent<DialogKey>),
@@ -232,6 +234,18 @@ impl Calculator {
             Message::Launched => return self.desktop.drain(None).1,
             Message::ToggleMenu => self.menu_open = !self.menu_open,
             Message::CloseMenu => self.menu_open = false,
+            // the top thing closes first (menu, dialog); with nothing open nothing redraws and
+            // the compositor leaves the app
+            Message::PhoneBack => {
+                if self.menu_open {
+                    self.menu_open = false;
+                } else if let Some(key) = self.dialogs.topmost().cloned() {
+                    return self
+                        .dialogs
+                        .dismiss(&key, enzui_core::modal::DismissCause::Escape)
+                        .1;
+                }
+            }
             Message::OpenShortcuts => {
                 self.menu_open = false;
                 return self.dialogs.open(
@@ -650,6 +664,13 @@ fn history_path() -> Option<std::path::PathBuf> {
 }
 
 fn events(event: iced::Event, status: iced::event::Status, _: iced::window::Id) -> Option<Message> {
+    // phone Back, whatever widget took the key
+    if let iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) = &event
+        && enzui_widgets::phone::is_phone()
+        && enzui_widgets::phone::is_back_key(key, *modifiers)
+    {
+        return Some(Message::PhoneBack);
+    }
     let shortcut = matches!(&event, iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {modifiers,..}) if modifiers.control());
     let copy_captured = matches!(&event, iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { modified_key: iced::keyboard::Key::Character(key), modifiers, .. }) if modifiers.control() && !modifiers.shift() && key.as_str() == "c")
         && status == iced::event::Status::Captured;
