@@ -133,17 +133,32 @@ fn body(app: &Calculator) -> Element<'_, Message> {
         .height(Length::Fill)
         .into();
     }
+    let phone = enzui_widgets::phone::is_phone();
     let keypad = container(
         column![controls(app), keypad(app)]
             .spacing(spacing.space3)
-            .width(Length::Fill),
+            .width(Length::Fill)
+            .height(if phone { Length::Fill } else { Length::Shrink }),
     )
     .width(Length::Fill.max(enzui_theme::text_scale::ui_px(404.0)));
     let keypad = container(keypad).center_x(Length::Fill);
+    // a phone: the keypad takes most of the screen (thumb-sized keys), the history and display
+    // the rest
+    let (sheet_h, keypad_h) = if phone {
+        (Length::FillPortion(2), Length::FillPortion(3))
+    } else {
+        (Length::Fill, Length::Shrink)
+    };
     container(
-        container(column![sheet(app), keypad].spacing(spacing.space3))
-            .width(Length::Fill.max(column_cap))
-            .height(Length::Fill),
+        container(
+            column![
+                container(sheet(app)).height(sheet_h),
+                container(keypad).height(keypad_h),
+            ]
+            .spacing(spacing.space3),
+        )
+        .width(Length::Fill.max(column_cap))
+        .height(Length::Fill),
     )
     .center_x(Length::Fill)
     .padding(spacing.sm())
@@ -217,13 +232,16 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
     } else {
         &app.expression
     };
+    // a phone: the keypad is the input; an editable field would call up the on-screen keyboard
+    // over it, so the display is read-only (still selectable and copyable)
+    let phone = enzui_widgets::phone::is_phone();
     let input = calculation_input(
         value,
         "0",
-        24.0,
+        if phone { 34.0 } else { 24.0 },
         "calculator-expression".into(),
         "Calculation and result",
-        false,
+        phone,
     )
     .variant(FieldVariant::Outlined)
     .on_submit_with(|| Message::Evaluate);
@@ -315,7 +333,15 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
     let scientific = app.mode == 1;
     // Short windows reserve enough height for the display above the keypad.
     let height = app.window_size.height;
-    let key_size = if height > 0.0 && height < enzui_theme::text_scale::ui_px(480.0) {
+    let phone = enzui_widgets::phone::is_phone();
+    let key_size = if phone {
+        // six columns of Scientific leave no room for the large size's padding
+        if scientific {
+            ButtonSize::Md
+        } else {
+            ButtonSize::Xl
+        }
+    } else if height > 0.0 && height < enzui_theme::text_scale::ui_px(480.0) {
         ButtonSize::Sm
     } else if scientific || (height > 0.0 && height < enzui_theme::text_scale::ui_px(600.0)) {
         ButtonSize::Md
@@ -376,9 +402,15 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
             vec![("%", "%"), ("=", "")],
         ]
     };
-    let mut keys = column![].spacing(spacing.xs());
+    // a phone: rows share the keypad's height and keys fill their row
+    let fill = if phone { Length::Fill } else { Length::Shrink };
+    let mut keys = column![]
+        .spacing(if phone { spacing.sm() } else { spacing.xs() })
+        .height(fill);
     for line in lines {
-        let mut buttons = iced::widget::Row::new().spacing(spacing.xs());
+        let mut buttons = iced::widget::Row::new()
+            .spacing(if phone { spacing.sm() } else { spacing.xs() })
+            .height(fill);
         for (index, (label, value)) in line.into_iter().enumerate() {
             let message = match label {
                 "C" => Message::Clear,
@@ -405,21 +437,20 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
                 "=" => "Calculate · Enter",
                 other => other,
             };
-            buttons = buttons.push(
-                enz_button(label, message)
-                    .kind(kind)
-                    .size(key_size)
-                    .id(iced::advanced::widget::Id::from(format!(
-                        "calculator-key-{label}"
-                    )))
-                    .aria_label(tr(name))
-                    .width(if label == "=" {
-                        Length::FillPortion(3)
-                    } else {
-                        Length::Fill
-                    })
-                    .into_element(),
-            );
+            let key = enz_button(label, message)
+                .kind(kind)
+                .size(key_size)
+                .id(iced::advanced::widget::Id::from(format!(
+                    "calculator-key-{label}"
+                )))
+                .aria_label(tr(name))
+                .width(if label == "=" {
+                    Length::FillPortion(3)
+                } else {
+                    Length::Fill
+                });
+            let key = if phone { key.height(Length::Fill) } else { key };
+            buttons = buttons.push(key.into_element());
         }
         keys = keys.push(buttons);
     }

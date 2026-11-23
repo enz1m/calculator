@@ -19,7 +19,8 @@ fn main() -> iced::Result {
     let identity = DesktopApplicationIdentity::new(APP_ID).expect("valid desktop identity");
     let window = identity.apply_to_window_settings(iced::window::Settings {
         size: iced::Size::new(420.0, 620.0),
-        min_size: Some(iced::Size::new(360.0, 540.0)),
+        // a phone's app area is shorter than that with the keyboard up
+        min_size: (!enzui_widgets::phone::is_phone()).then(|| iced::Size::new(360.0, 540.0)),
         exit_on_close_request: false,
         ..identity.window_settings(ShellLayout::TitlebarContent)
     });
