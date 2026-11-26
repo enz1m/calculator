@@ -18,7 +18,16 @@ use iced::widget::{Space, column, container, row};
 use iced::{Element, Length};
 
 pub(crate) fn root(app: &Calculator) -> Element<'_, Message> {
-    let shell = enz_app_shell(move || body(app))
+    let shell = enz_app_shell(move || {
+        // Phone: a sideways swipe moves between Basic, Scientific and Convert (as the tabs do)
+        if enzui_widgets::phone::is_phone() {
+            let prev = app.mode.checked_sub(1).map(Message::Mode);
+            let next = (app.mode < 2).then(|| Message::Mode(app.mode + 1));
+            enzui_widgets::phone::enz_swipe_pages(body(app), prev, next)
+        } else {
+            body(app)
+        }
+    })
         .layout(ShellLayout::TitlebarContent)
         .tokens(
             ShellTokens::default()
