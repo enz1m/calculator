@@ -254,6 +254,17 @@ impl Calculator {
                 self.mode = mode.min(2);
                 self.error = None;
             }
+            // A typed or pasted `=` reaches the focused field as text and requests a result.
+            Message::Input(value) if value.contains('=') => {
+                let value = value.replace('=', "");
+                if self.completed && value == self.result {
+                    return focus_expression();
+                }
+                let _ = self.update(Message::Input(value));
+                if self.mode != 2 {
+                    self.calculate();
+                }
+            }
             Message::Input(value) => {
                 if value.len() <= 1024 {
                     if self.completed {
@@ -610,6 +621,39 @@ mod tests {
         assert!(app.error.is_none());
         send(&mut app, Message::Insert("8".into()));
         assert_eq!(app.expression, "8");
+    }
+    #[test]
+    fn calculator_equals_in_the_field_evaluates_like_enter() {
+        let mut app = fixture();
+        send(&mut app, Message::Input("0.1+0.2=".into()));
+        assert_eq!(app.result, "0.3");
+        assert!(app.completed);
+        assert!(app.error.is_none());
+        assert_eq!(app.history.len(), 1);
+        assert_eq!(app.history[0].expression, "0.1+0.2");
+        send(&mut app, Message::Input("0.3=".into()));
+        assert_eq!(app.result, "0.3");
+        assert!(app.completed);
+        send(&mut app, Message::Input("0.3*2=".into()));
+        assert_eq!(app.result, "0.6");
+        for location in [
+            iced::keyboard::Location::Standard,
+            iced::keyboard::Location::Numpad,
+        ] {
+            for key in [
+                iced::keyboard::Key::Named(iced::keyboard::key::Named::Enter),
+                iced::keyboard::Key::Character("=".into()),
+            ] {
+                let mut event = key_press(key, iced::keyboard::Modifiers::empty());
+                if let iced::keyboard::Event::KeyPressed { location: l, .. } = &mut event {
+                    *l = location;
+                }
+                assert!(matches!(
+                    crate::shortcuts::dispatch(&event),
+                    Some(Message::Evaluate)
+                ));
+            }
+        }
     }
     #[test]
     fn calculator_memory_modes_and_units_use_app_routing() {
