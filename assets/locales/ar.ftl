@@ -74,5 +74,3 @@ calc-result-copied = تم نسخ النتيجة
 calc-history-storage-is-unavailable = تخزين السجل غير متاح
 calc-could-not-save-calculation-history = تعذر حفظ سجل الحسابات
 calc-history-could-not-be-loaded-the-existing-file-is-preserved = تعذر تحميل السجل؛ تم الاحتفاظ بالملف الموجود
-
-enzui-shortcuts-dialog-close = إغلاق
