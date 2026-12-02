@@ -41,6 +41,7 @@ pub(crate) enum Message {
     Event(iced::Event),
     Keyboard(iced::keyboard::Event, bool),
     Toast(enzui_widgets::toast_host::ToastEvent),
+    HistorySaved(Result<(), String>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Entry {
@@ -82,7 +83,12 @@ pub(crate) struct Calculator {
     pub toasts: enzui_widgets::toast_host::ToastHost,
     toast_expiry: enzui_widgets::toast_host::ToastExpirySchedule,
     storage: Option<std::path::PathBuf>,
+    // The writer must finish before the history lock is released.
+    save_writer: Option<crate::storage::BackgroundWriter>,
     _storage_lock: Option<enzui_core::atomic_state::StateLock>,
+    save_in_flight: bool,
+    save_pending: bool,
+    closing: bool,
 }
 impl Calculator {
     pub fn new() -> (Self, Task<Message>) {
@@ -144,6 +150,10 @@ impl Calculator {
                 toast_expiry: Default::default(),
                 storage,
                 _storage_lock: storage_lock,
+                save_in_flight: false,
+                save_pending: false,
+                closing: false,
+                save_writer: None,
             },
             task.map(|event| Message::Theme(Box::new(event))),
         );
@@ -240,7 +250,7 @@ impl Calculator {
             }
             Message::Dialog(event) => return self.dialogs.update(event).1,
             Message::Window(WindowCommand::Close) | Message::Close => {
-                return iced::exit();
+                return self.begin_close();
             }
             Message::Window(command) => {
                 return iced::window::latest()
@@ -261,7 +271,7 @@ impl Calculator {
                 }
                 let _ = self.update(Message::Input(value));
                 if self.mode != 2 {
-                    self.calculate();
+                    return self.calculate();
                 }
             }
             Message::Input(value) => {
@@ -281,7 +291,7 @@ impl Calculator {
                 }
             }
             Message::Insert(value) => self.insert(&value),
-            Message::Evaluate => self.calculate(),
+            Message::Evaluate => return self.calculate(),
             Message::Clear => self.clear(),
             Message::Backspace => {
                 if self.completed {
@@ -312,9 +322,10 @@ impl Calculator {
                     self.error = None;
                 }
             }
+            Message::ClearHistory if self.closing => return Task::none(),
             Message::ClearHistory => {
                 self.history.clear();
-                self.save();
+                return self.save();
             }
             Message::Copy => {
                 let value = if self.mode == 2 {
@@ -357,6 +368,28 @@ impl Calculator {
                 self.toasts.tick_at(now);
                 self.toasts.sync_expiry(&mut self.toast_expiry, now);
             }
+            Message::HistorySaved(result) => {
+                self.save_in_flight = false;
+                if let Err(error) = &result {
+                    eprintln!("Calculator history: {error}");
+                    self.notify(
+                        crate::i18n::tr("Could not save calculation history"),
+                        ToastTone::Error,
+                    );
+                }
+                if self.save_pending {
+                    self.save_pending = false;
+                    let task = self.start_background_save();
+                    if self.save_in_flight {
+                        return task;
+                    }
+                    self.closing = false;
+                }
+                if std::mem::take(&mut self.closing) && result.is_ok() {
+                    self.save_writer = None;
+                    return iced::exit();
+                }
+            }
             Message::Category(category) => {
                 self.category = category.min(crate::units::CATEGORIES.len() - 1);
                 self.from = 0;
@@ -390,7 +423,7 @@ impl Calculator {
                 self.window_size = size
             }
             Message::Event(iced::Event::Window(iced::window::Event::CloseRequested)) => {
-                return iced::exit();
+                return self.begin_close();
             }
             Message::Event(iced::Event::Keyboard(_)) if !self.dialogs.is_empty() => {}
             // Read-only inputs may ignore keys that global calculator bindings mutate.
@@ -476,9 +509,9 @@ impl Calculator {
         self.error = None;
         self.completed = false;
     }
-    fn calculate(&mut self) {
-        if self.expression.is_empty() {
-            return;
+    fn calculate(&mut self) -> Task<Message> {
+        if self.closing || self.expression.is_empty() {
+            return Task::none();
         }
         match evaluate(&self.expression, self.degrees, self.answer) {
             Ok(value) => {
@@ -497,29 +530,79 @@ impl Calculator {
                     },
                 );
                 self.history.truncate(100);
-                self.save();
+                self.save()
             }
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => {
+                self.error = Some(error.to_string());
+                Task::none()
+            }
         }
     }
-    fn save(&mut self) {
-        let Some(path) = self.storage.clone() else {
+    fn save(&mut self) -> Task<Message> {
+        if self.storage.is_none() {
             self.notify(
                 crate::i18n::tr("History storage is unavailable"),
                 ToastTone::Error,
             );
-            return;
+            return Task::none();
+        }
+        if self.save_in_flight {
+            self.save_pending = true;
+            return Task::none();
+        }
+        self.start_background_save()
+    }
+    fn start_background_save(&mut self) -> Task<Message> {
+        let Some(path) = self.storage.clone() else {
+            return Task::none();
         };
         let saved = Saved {
             history: self.history.clone(),
         };
-        let result = crate::storage::save(&path, &saved);
-        if result.is_err() {
-            self.notify(
-                crate::i18n::tr("Could not save calculation history"),
-                ToastTone::Error,
-            );
+        if self.save_writer.is_none() {
+            match crate::storage::BackgroundWriter::spawn() {
+                Ok(writer) => self.save_writer = Some(writer),
+                Err(_) => {
+                    self.notify(
+                        crate::i18n::tr("Could not save calculation history"),
+                        ToastTone::Error,
+                    );
+                    return Task::none();
+                }
+            }
         }
+        let Some(writer) = self.save_writer.as_ref() else {
+            return Task::none();
+        };
+        match writer.write(path, saved) {
+            Ok(receiver) => {
+                self.save_in_flight = true;
+                Task::future(async move {
+                    let result = match receiver.await {
+                        Ok(Ok(())) => Ok(()),
+                        Ok(Err(error)) => Err(error.to_string()),
+                        Err(_) => Err(String::from("history save worker disconnected")),
+                    };
+                    Message::HistorySaved(result)
+                })
+            }
+            Err(()) => {
+                self.save_writer = None;
+                self.notify(
+                    crate::i18n::tr("Could not save calculation history"),
+                    ToastTone::Error,
+                );
+                Task::none()
+            }
+        }
+    }
+    fn begin_close(&mut self) -> Task<Message> {
+        self.closing = true;
+        if self.save_in_flight || self.save_pending {
+            return Task::none();
+        }
+        self.save_writer = None;
+        iced::exit()
     }
 }
 fn copy_result(value: String) -> Task<Message> {
@@ -683,26 +766,90 @@ mod tests {
         assert_eq!(app.expression, "11");
         assert!((app.conversion().expect("completed answer") - 0.011).abs() < 1e-12);
     }
+    fn complete_save(app: &mut Calculator, task: Task<Message>) -> Task<Message> {
+        use iced::futures::{StreamExt, executor::block_on};
+        use iced_runtime::{Action, task::into_stream};
+
+        let mut actions = into_stream(task).expect("a save task");
+        let Some(Action::Output(message @ Message::HistorySaved(_))) = block_on(actions.next())
+        else {
+            panic!("expected a history save completion");
+        };
+        app.update(message)
+    }
+
+    fn assert_exit(task: Task<Message>) {
+        use iced::futures::{StreamExt, executor::block_on};
+        use iced_runtime::{Action, task::into_stream};
+
+        let mut actions = into_stream(task).expect("an exit task");
+        assert!(matches!(block_on(actions.next()), Some(Action::Exit)));
+    }
+
     #[test]
     fn calculator_history_is_persisted_bounded_and_clearable() {
         let folder = tempfile::tempdir().expect("test storage");
-        let mut app = fixture();
         let path = folder.path().join("history.json");
-        app.storage = Some(path.clone());
-        for number in 0..105 {
+        let (mut app, _) = Calculator::with_storage(Some(path.clone()));
+
+        let first = app.update(Message::Input("0=".into()));
+        for number in 1..105 {
             send(&mut app, Message::Input(number.to_string()));
-            send(&mut app, Message::Evaluate);
+            assert!(iced_runtime::task::into_stream(app.update(Message::Evaluate)).is_none());
         }
-        let saved: Saved = serde_json::from_slice(&std::fs::read(&path).expect("history file"))
-            .expect("valid history");
+        let latest = complete_save(&mut app, first);
+        let _ = complete_save(&mut app, latest);
+
+        let saved = crate::storage::load(&path).expect("persisted history");
         assert_eq!(saved.history.len(), 100);
         assert_eq!(saved.history[0].result, "104");
         assert_eq!(saved.history[99].result, "5");
+        let clear = app.update(Message::ClearHistory);
+        let _ = complete_save(&mut app, clear);
+        assert!(
+            crate::storage::load(&path)
+                .expect("cleared history")
+                .history
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn closing_drains_coalesced_history_before_exiting() {
+        let folder = tempfile::tempdir().expect("test storage");
+        let path = folder.path().join("history.json");
+        let (mut app, _) = Calculator::with_storage(Some(path.clone()));
+
+        let first = app.update(Message::Input("2+2=".into()));
+        send(&mut app, Message::Input("3*7=".into()));
+        assert!(iced_runtime::task::into_stream(app.update(Message::Close)).is_none());
         send(&mut app, Message::ClearHistory);
-        let saved: Saved = serde_json::from_slice(&std::fs::read(path).expect("cleared file"))
-            .expect("valid history");
-        assert!(saved.history.is_empty());
-        assert!(app.history.is_empty());
+        send(&mut app, Message::Input("8+1=".into()));
+
+        let latest = complete_save(&mut app, first);
+        assert_exit(complete_save(&mut app, latest));
+
+        let restored = crate::storage::load(&path).expect("persisted history");
+        let results: Vec<_> = restored
+            .history
+            .iter()
+            .map(|entry| entry.result.as_str())
+            .collect();
+        assert_eq!(results, ["21", "4"]);
+    }
+
+    #[test]
+    fn failed_final_save_reports_error_and_allows_another_close() {
+        let folder = tempfile::tempdir().expect("test storage");
+        let path = folder.path().join("history.json");
+        let (mut app, _) = Calculator::with_storage(Some(path.clone()));
+        std::fs::create_dir(&path).expect("obstruct the atomic rename");
+
+        let save = app.update(Message::Input("2+2=".into()));
+        assert!(iced_runtime::task::into_stream(app.update(Message::Close)).is_none());
+        assert!(iced_runtime::task::into_stream(complete_save(&mut app, save)).is_none());
+        assert!(!app.toasts.is_empty());
+        assert_exit(app.update(Message::Close));
     }
     #[test]
     fn calculator_history_restores_angle_and_previous_answer_context() {
@@ -794,7 +941,8 @@ mod tests {
         std::fs::remove_file(&path).expect("remove invalid fixture");
         let (mut owner, _) = Calculator::with_storage(Some(path.clone()));
         send(&mut owner, Message::Input("7*8".into()));
-        send(&mut owner, Message::Evaluate);
+        let save = owner.update(Message::Evaluate);
+        let _ = complete_save(&mut owner, save);
         let (mut second, _) = Calculator::with_storage(Some(path.clone()));
         assert!(!second.toasts.is_empty());
         send(&mut second, Message::ClearHistory);

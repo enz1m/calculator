@@ -884,6 +884,7 @@ dependencies = [
  "enzui-theme",
  "enzui-widgets",
  "iced",
+ "iced_runtime",
  "serde",
  "serde_json",
  "tempfile",
