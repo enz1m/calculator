@@ -73,7 +73,6 @@ fn finite(value: f64) -> Result<f64, CalcError> {
     }
 }
 
-// `percent` marks a value whose outermost operation is a postfix `%`.
 struct Operand {
     value: f64,
     percent: bool,
@@ -160,7 +159,6 @@ impl Parser<'_> {
             }
             self.pos += 1;
             let rhs = self.operand(right)?;
-            // A percentage added or subtracted is a share of the left operand.
             let rhs = match operator {
                 b'+' | b'-' if rhs.percent => lhs * rhs.value,
                 _ => rhs.value,

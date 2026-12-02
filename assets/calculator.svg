@@ -14,9 +14,6 @@
     </filter>
   </defs>
 
-  <!-- square keyline; body 80 x 92 (24..104 x 18..110) radius 12; plain solar strip; LCD 64 x 18 with one reading;
-       round keys r 7 on 17 / 16 px steps (columns 38 55 72 89, rows 66 82 98); one light key; orange operator column
-       carries the only signs (times / minus / plus, 3 px bars) so it stays calm at small sizes -->
   <g filter="url(#enz-calculator-drop)">
     <rect x="24" y="18" width="80" height="92" rx="12" fill="#2F3238"/>
   </g>

@@ -254,7 +254,6 @@ impl Calculator {
                 self.mode = mode.min(2);
                 self.error = None;
             }
-            // A typed or pasted `=` reaches the focused field as text and requests a result.
             Message::Input(value) if value.contains('=') => {
                 let value = value.replace('=', "");
                 if self.completed && value == self.result {
