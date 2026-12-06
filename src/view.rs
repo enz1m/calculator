@@ -488,9 +488,7 @@ fn converter(app: &Calculator) -> Element<'_, Message> {
         enz_surface(
             row![
                 calculation_input(
-                    &app.conversion()
-                        .map(crate::engine::format_number)
-                        .unwrap_or_else(|e| e.to_string()),
+                    &app.conversion_result().unwrap_or_else(|e| e.to_string()),
                     "",
                     18.0,
                     "conversion-result".into(),

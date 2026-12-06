@@ -2,6 +2,7 @@
 mod app;
 mod engine;
 mod i18n;
+mod number;
 mod shortcuts;
 mod storage;
 mod units;

@@ -1,4 +1,5 @@
-use crate::engine::{evaluate, format_number};
+use crate::engine::{CalcError, evaluate};
+use crate::number::{MAX_EXPRESSION_BYTES, Number, format_float};
 use enzui_core::theme_file::integration::{ThemeEvent, ThemeIntegration};
 use enzui_widgets::title_bar_gesture::WindowCommand;
 use enzui_widgets::toast::ToastTone;
@@ -50,7 +51,7 @@ pub(crate) struct Entry {
     #[serde(default = "default_degrees")]
     pub(crate) degrees: bool,
     #[serde(default)]
-    pub(crate) answer: f64,
+    pub(crate) answer: Number,
 }
 #[derive(Default, Serialize, Deserialize)]
 pub(crate) struct Saved {
@@ -73,8 +74,8 @@ pub(crate) struct Calculator {
     pub result: String,
     pub error: Option<String>,
     pub degrees: bool,
-    pub answer: f64,
-    pub memory: Option<f64>,
+    pub answer: Number,
+    pub memory: Option<Number>,
     pub history: Vec<Entry>,
     pub category: usize,
     pub from: usize,
@@ -139,7 +140,7 @@ impl Calculator {
                 result: "0".into(),
                 error: None,
                 degrees: true,
-                answer: 0.0,
+                answer: Number::default(),
                 memory: None,
                 history: saved.history.into_iter().take(100).collect(),
                 category: 0,
@@ -195,21 +196,30 @@ impl Calculator {
         if self.expression.is_empty() || self.completed {
             return None;
         }
-        evaluate(&self.expression, self.degrees, self.answer)
+        self.evaluate(&self.expression)
             .ok()
-            .map(format_number)
+            .map(|value| value.format())
     }
-    pub fn conversion(&self) -> Result<f64, crate::engine::CalcError> {
-        let value = evaluate(
-            if self.expression.is_empty() {
-                "0"
-            } else {
-                &self.expression
-            },
-            self.degrees,
-            self.answer,
-        )?;
-        crate::units::convert(value, self.category, self.from, self.to)
+    fn evaluate(&self, input: &str) -> Result<Number, CalcError> {
+        evaluate(input, self.degrees, &self.answer)
+    }
+    fn answer_input(&self) -> String {
+        let input = self.answer.input();
+        if input.len() > MAX_EXPRESSION_BYTES - 32 {
+            return "ans".into();
+        }
+        input
+    }
+    pub fn conversion(&self) -> Result<f64, CalcError> {
+        let value = self.evaluate(if self.expression.is_empty() {
+            "0"
+        } else {
+            &self.expression
+        })?;
+        crate::units::convert(value.to_float()?, self.category, self.from, self.to)
+    }
+    pub fn conversion_result(&self) -> Result<String, CalcError> {
+        self.conversion().map(format_float)
     }
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let refocus = matches!(
@@ -258,7 +268,7 @@ impl Calculator {
             }
             Message::Mode(mode) => {
                 if mode == 2 && self.mode != 2 && self.completed {
-                    self.expression = self.answer.to_string();
+                    self.expression = self.answer_input();
                     self.completed = false;
                 }
                 self.mode = mode.min(2);
@@ -275,7 +285,7 @@ impl Calculator {
                 }
             }
             Message::Input(value) => {
-                if value.len() <= 1024 {
+                if value.len() <= MAX_EXPRESSION_BYTES {
                     if self.completed {
                         if let Some(suffix) = value.strip_prefix(&self.result) {
                             let suffix = suffix.to_owned();
@@ -303,11 +313,11 @@ impl Calculator {
             }
             Message::Sign => {
                 if self.completed {
-                    self.expression = self.answer.to_string();
+                    self.expression = self.answer_input();
                 }
                 if self.expression.is_empty() {
                     self.expression = "-".into();
-                } else if self.expression.len() <= 1021 {
+                } else if self.expression.len() <= MAX_EXPRESSION_BYTES - 3 {
                     self.expression = format!("-({})", self.expression);
                 }
                 self.completed = false;
@@ -317,7 +327,7 @@ impl Calculator {
                 if let Some(entry) = self.history.get(index) {
                     self.expression = entry.expression.clone();
                     self.degrees = entry.degrees;
-                    self.answer = entry.answer;
+                    self.answer = entry.answer.clone();
                     self.completed = false;
                     self.error = None;
                 }
@@ -329,7 +339,7 @@ impl Calculator {
             }
             Message::Copy => {
                 let value = if self.mode == 2 {
-                    self.conversion().map(format_number).unwrap_or_default()
+                    self.conversion_result().unwrap_or_default()
                 } else {
                     self.preview().unwrap_or_else(|| self.result.clone())
                 };
@@ -340,13 +350,15 @@ impl Calculator {
                 let too_long = crate::i18n::tr("Pasted expression is too long");
                 let unreadable = crate::i18n::tr("Could not read text from the clipboard");
                 return iced::clipboard::read_text().map(move |result| match result {
-                    Ok(text) if text.len() <= 1024 => Message::Pasted(Some((*text).clone())),
+                    Ok(text) if text.len() <= MAX_EXPRESSION_BYTES => {
+                        Message::Pasted(Some((*text).clone()))
+                    }
                     Ok(_) => Message::ClipboardStatus(Err(too_long.clone())),
                     Err(_) => Message::ClipboardStatus(Err(unreadable.clone())),
                 });
             }
             Message::Pasted(Some(value)) => {
-                if value.len() <= 1024 {
+                if value.len() <= MAX_EXPRESSION_BYTES {
                     self.expression = value.trim().into();
                     self.completed = false;
                     self.error = None;
@@ -400,22 +412,23 @@ impl Calculator {
             }
             Message::To(index) => self.to = index.min(crate::units::units(self.category).len() - 1),
             Message::Swap => std::mem::swap(&mut self.from, &mut self.to),
-            Message::MemoryStore if self.completed => self.memory = Some(self.answer),
-            Message::MemoryStore => match evaluate(
-                if self.expression.is_empty() {
-                    &self.result
-                } else {
-                    &self.expression
-                },
-                self.degrees,
-                self.answer,
-            ) {
+            Message::MemoryStore if self.completed => self.memory = Some(self.answer.clone()),
+            Message::MemoryStore => match self.evaluate(if self.expression.is_empty() {
+                &self.result
+            } else {
+                &self.expression
+            }) {
                 Ok(value) => self.memory = Some(value),
                 Err(error) => self.error = Some(error.to_string()),
             },
             Message::MemoryRecall => {
-                if let Some(value) = self.memory {
-                    self.insert(&value.to_string());
+                if let Some(value) = &self.memory {
+                    let input = value.input();
+                    if input.len() > MAX_EXPRESSION_BYTES {
+                        self.error = Some(CalcError::TooLong.to_string());
+                    } else {
+                        self.insert(&input);
+                    }
                 }
             }
             Message::MemoryClear => self.memory = None,
@@ -492,13 +505,13 @@ impl Calculator {
         if self.completed {
             self.expression =
                 if text.starts_with(['+', '-', '*', '/', '−', '×', '÷', '^', '%', '!']) {
-                    self.answer.to_string()
+                    self.answer_input()
                 } else {
                     String::new()
                 };
             self.completed = false;
         }
-        if self.expression.len() + text.len() <= 1024 {
+        if self.expression.len() + text.len() <= MAX_EXPRESSION_BYTES {
             self.expression.push_str(text);
             self.error = None;
         }
@@ -513,11 +526,10 @@ impl Calculator {
         if self.closing || self.expression.is_empty() {
             return Task::none();
         }
-        match evaluate(&self.expression, self.degrees, self.answer) {
+        match self.evaluate(&self.expression) {
             Ok(value) => {
-                let previous_answer = self.answer;
-                self.answer = value;
-                self.result = format_number(value);
+                self.result = value.format();
+                let previous_answer = std::mem::replace(&mut self.answer, value);
                 self.error = None;
                 self.completed = true;
                 self.history.insert(
@@ -705,6 +717,30 @@ mod tests {
         assert_eq!(app.expression, "8");
     }
     #[test]
+    fn exact_answer_survives_chaining_memory_and_history_serialization() {
+        let mut app = fixture();
+        send(&mut app, Message::Input("9007199254740993=".into()));
+        send(&mut app, Message::MemoryStore);
+        send(&mut app, Message::Insert("−".into()));
+        send(&mut app, Message::Insert("9007199254740992".into()));
+        send(&mut app, Message::Evaluate);
+        assert_eq!(app.result, "1");
+
+        send(&mut app, Message::Clear);
+        send(&mut app, Message::MemoryRecall);
+        send(&mut app, Message::Insert("−9007199254740992".into()));
+        assert_eq!(app.preview().as_deref(), Some("1"));
+
+        let bytes = serde_json::to_vec(&app.history[0]).expect("history entry");
+        let entry: Entry = serde_json::from_slice(&bytes).expect("exact history context");
+        assert_eq!(entry.answer, app.history[0].answer);
+        let legacy: Entry =
+            serde_json::from_str(r#"{"expression":"ans+1","result":"3.5","answer":2.5}"#)
+                .expect("legacy history entry");
+        assert_eq!(legacy.answer, Number::Approximate(2.5));
+    }
+
+    #[test]
     fn calculator_equals_in_the_field_evaluates_like_enter() {
         let mut app = fixture();
         send(&mut app, Message::Input("0.1+0.2=".into()));
@@ -858,16 +894,16 @@ mod tests {
         send(&mut app, Message::Evaluate);
         send(&mut app, Message::Input("ans+2".into()));
         send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "2.5");
+        assert_eq!(app.result, "≈2.5");
         send(&mut app, Message::MemoryStore);
-        assert_eq!(app.memory, Some(2.5));
+        assert_eq!(app.memory, Some(Number::Approximate(2.5)));
         send(&mut app, Message::Degrees(1));
         send(&mut app, Message::Input("99".into()));
         send(&mut app, Message::Evaluate);
         send(&mut app, Message::Recall(1));
         assert!(app.degrees);
         send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "2.5");
+        assert_eq!(app.result, "≈2.5");
     }
     fn key_press(
         key: iced::keyboard::Key,
@@ -928,7 +964,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("test storage");
         let path = folder.path().join("history.json");
         let mut oversized = br#"{"history":[]}"#.to_vec();
-        oversized.resize(262_145, b' ');
+        oversized.resize(crate::storage::MAX_BYTES as usize + 1, b' ');
         for original in [b"{broken".to_vec(), oversized] {
             std::fs::write(&path, &original).expect("invalid history fixture");
             let (mut app, _) = Calculator::with_storage(Some(path.clone()));

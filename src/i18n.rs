@@ -149,9 +149,9 @@ mod tests {
                 assert_eq!(crate::engine::CalcError::DivisionByZero.to_string(), error);
                 assert_eq!(localization::current().locale().direction(), direction);
                 assert_eq!(
-                    crate::engine::format_number(
-                        crate::engine::evaluate("2+3*4", true, 0.0).expect("expression")
-                    ),
+                    crate::engine::evaluate("2+3*4", true, &crate::number::Number::default())
+                        .expect("expression")
+                        .format(),
                     "14"
                 );
             });
