@@ -20,11 +20,17 @@ impl fmt::Display for CalcError {
     }
 }
 
-pub(crate) fn evaluate(input: &str, degrees: bool, answer: &Number) -> Result<Number, CalcError> {
+pub(crate) fn evaluate(
+    input: &str,
+    degrees: bool,
+    answer: &Number,
+    decimal: char,
+) -> Result<Number, CalcError> {
     if input.len() > MAX_EXPRESSION_BYTES {
         return Err(CalcError::TooLong);
     }
     let normalized = input
+        .replace(decimal, ".")
         .replace('≈', "~")
         .replace('×', "*")
         .replace('÷', "/")
@@ -279,7 +285,7 @@ mod tests {
     use super::{evaluate as evaluate_number, *};
 
     fn evaluate(input: &str, degrees: bool, answer: i32) -> Result<Number, CalcError> {
-        evaluate_number(input, degrees, &Number::integer(answer))
+        evaluate_number(input, degrees, &Number::integer(answer), '.')
     }
     #[test]
     fn calculator_expression_contract() {

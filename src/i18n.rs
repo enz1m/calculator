@@ -116,6 +116,24 @@ pub(crate) fn tr(source: &str) -> String {
     }
 }
 
+pub(crate) fn decimal_separator() -> char {
+    use enzui_core::localization::{self, LocaleCategory};
+    let locale = localization::current().locale_for(LocaleCategory::Numeric);
+    let separator = || {
+        let sample = locale.format_decimal(&"1.5".parse().ok()?).ok()?;
+        let one = locale.format_decimal(&1.into()).ok()?;
+        let five = locale.format_decimal(&5.into()).ok()?;
+        let mut separator = sample.strip_prefix(&one)?.strip_suffix(&five)?.chars();
+        let symbol = separator.next()?;
+        separator.next().is_none().then_some(symbol)
+    };
+    separator().unwrap_or('.')
+}
+
+pub(crate) fn localize_number(text: &str) -> String {
+    text.replace('.', &decimal_separator().to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,9 +167,14 @@ mod tests {
                 assert_eq!(crate::engine::CalcError::DivisionByZero.to_string(), error);
                 assert_eq!(localization::current().locale().direction(), direction);
                 assert_eq!(
-                    crate::engine::evaluate("2+3*4", true, &crate::number::Number::default())
-                        .expect("expression")
-                        .format(),
+                    crate::engine::evaluate(
+                        "2+3*4",
+                        true,
+                        &crate::number::Number::default(),
+                        decimal_separator()
+                    )
+                    .expect("expression")
+                    .format(),
                     "14"
                 );
             });

@@ -1,4 +1,5 @@
 use crate::engine::{CalcError, evaluate};
+use crate::i18n::{decimal_separator, localize_number};
 use crate::number::{MAX_EXPRESSION_BYTES, Number, format_float};
 use enzui_core::theme_file::integration::{ThemeEvent, ThemeIntegration};
 use enzui_widgets::title_bar_gesture::WindowCommand;
@@ -198,17 +199,17 @@ impl Calculator {
         }
         self.evaluate(&self.expression)
             .ok()
-            .map(|value| value.format())
+            .map(|value| localize_number(&value.format()))
     }
     fn evaluate(&self, input: &str) -> Result<Number, CalcError> {
-        evaluate(input, self.degrees, &self.answer)
+        evaluate(input, self.degrees, &self.answer, decimal_separator())
     }
     fn answer_input(&self) -> String {
         let input = self.answer.input();
         if input.len() > MAX_EXPRESSION_BYTES - 32 {
             return "ans".into();
         }
-        input
+        localize_number(&input)
     }
     pub fn conversion(&self) -> Result<f64, CalcError> {
         let value = self.evaluate(if self.expression.is_empty() {
@@ -219,7 +220,8 @@ impl Calculator {
         crate::units::convert(value.to_float()?, self.category, self.from, self.to)
     }
     pub fn conversion_result(&self) -> Result<String, CalcError> {
-        self.conversion().map(format_float)
+        self.conversion()
+            .map(|value| localize_number(&format_float(value)))
     }
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let refocus = matches!(
@@ -325,7 +327,7 @@ impl Calculator {
             Message::Degrees(index) => self.degrees = index == 0,
             Message::Recall(index) => {
                 if let Some(entry) = self.history.get(index) {
-                    self.expression = entry.expression.clone();
+                    self.expression = localize_number(&entry.expression);
                     self.degrees = entry.degrees;
                     self.answer = entry.answer.clone();
                     self.completed = false;
@@ -345,7 +347,7 @@ impl Calculator {
                 };
                 return copy_result(value);
             }
-            Message::CopyHistoryResult(value) => return copy_result(value),
+            Message::CopyHistoryResult(value) => return copy_result(localize_number(&value)),
             Message::Paste => {
                 let too_long = crate::i18n::tr("Pasted expression is too long");
                 let unreadable = crate::i18n::tr("Could not read text from the clipboard");
@@ -423,7 +425,7 @@ impl Calculator {
             },
             Message::MemoryRecall => {
                 if let Some(value) = &self.memory {
-                    let input = value.input();
+                    let input = localize_number(&value.input());
                     if input.len() > MAX_EXPRESSION_BYTES {
                         self.error = Some(CalcError::TooLong.to_string());
                     } else {
@@ -480,10 +482,13 @@ impl Calculator {
                 };
                 use iced::keyboard::Key;
                 if !modifiers.control() && !modifiers.alt() && !modifiers.logo() {
+                    let decimal = decimal_separator();
                     match key.as_ref() {
                         Key::Character(value)
                             if value.chars().all(|c| {
-                                c.is_ascii_alphanumeric() || "+-*/().^%!π".contains(c)
+                                c.is_ascii_alphanumeric()
+                                    || "+-*/().^%!π".contains(c)
+                                    || c == decimal
                             }) =>
                         {
                             self.insert(value);
@@ -528,15 +533,16 @@ impl Calculator {
         }
         match self.evaluate(&self.expression) {
             Ok(value) => {
-                self.result = value.format();
+                let result = value.format();
                 let previous_answer = std::mem::replace(&mut self.answer, value);
+                self.result = localize_number(&result);
                 self.error = None;
                 self.completed = true;
                 self.history.insert(
                     0,
                     Entry {
-                        expression: self.expression.clone(),
-                        result: self.result.clone(),
+                        expression: self.expression.replace(decimal_separator(), "."),
+                        result,
                         degrees: self.degrees,
                         answer: previous_answer,
                     },
@@ -738,6 +744,32 @@ mod tests {
             serde_json::from_str(r#"{"expression":"ans+1","result":"3.5","answer":2.5}"#)
                 .expect("legacy history entry");
         assert_eq!(legacy.answer, Number::Approximate(2.5));
+    }
+
+    #[test]
+    fn localized_decimal_results_round_trip_through_paste_and_history() {
+        use enzui_core::localization::LocaleCategory;
+        let localizer = crate::i18n::from_environment();
+        let german = "de-DE".parse().expect("locale");
+        localizer.set_category_locale(LocaleCategory::Numeric, Some(german));
+        localizer.scope(|| {
+            let mut app = fixture();
+            for input in ["0,5+0,25", "0.5+0,25", "0.5+0.25"] {
+                send(&mut app, Message::Input(input.into()));
+                send(&mut app, Message::Evaluate);
+                assert_eq!(app.result, "0,75");
+                assert!(app.error.is_none());
+            }
+            assert!(app.evaluate("1,234.56").is_err());
+            assert!(app.evaluate("sqrt(1,2,3)").is_err());
+            let copied = app.result.clone();
+            send(&mut app, Message::Pasted(Some(copied)));
+            send(&mut app, Message::Evaluate);
+            assert_eq!(app.result, "0,75");
+            send(&mut app, Message::Recall(1));
+            assert_eq!(app.expression, "0,5+0,25");
+            assert_eq!(app.preview().as_deref(), Some("0,75"));
+        });
     }
 
     #[test]
