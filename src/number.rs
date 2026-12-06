@@ -7,6 +7,7 @@ use std::ops::{Add, Div, Mul, Neg, Sub};
 
 pub(crate) const MAX_EXPRESSION_BYTES: usize = 1024;
 const MAX_BITS: u64 = 3400;
+const MAX_EXACT_DIGITS: u32 = 16;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -279,14 +280,11 @@ fn format_rational(value: &BigRational) -> String {
     }
     let scientific = !(-9..12).contains(&exponent);
 
-    // Check whether the display can show every digit before rounding a projection.
-    let scaled = &leading * ten.pow((MAX_EXPRESSION_BYTES - 1) as u32);
+    // Longer values are rounded so a single-line display cannot clip the exponent.
+    let scaled = &leading * ten.pow(MAX_EXACT_DIGITS - 1);
     if (&scaled % &divisor).is_zero() {
         let digits = (&scaled / &divisor).to_str_radix(10);
-        let shown = decimal_digits(sign, digits.trim_end_matches('0'), exponent, scientific);
-        if shown.len() <= MAX_EXPRESSION_BYTES {
-            return shown;
-        }
+        return decimal_digits(sign, digits.trim_end_matches('0'), exponent, scientific);
     }
     let precision = if scientific { 11 } else { 12 };
     leading *= ten.pow(precision - 1);

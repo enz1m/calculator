@@ -363,6 +363,7 @@ mod tests {
             ("2^53+1-2^53", "1"),
             ("abs(-9007199254740993)-9007199254740992", "1"),
             ("sqrt(0.0625)", "0.25"),
+            ("2^53", "9.007199254740992e15"),
         ] {
             let value = evaluate(input, true, 0).expect(input);
             assert!(matches!(value, Number::Exact(_)), "{input}");
@@ -378,6 +379,9 @@ mod tests {
             ("ln(2)", "≈0.69314718056"),
             ("1/3", "≈0.333333333333"),
             ("2^0.5", "≈1.41421356237"),
+            ("2^64", "≈1.8446744074e19"),
+            ("100!", "≈9.3326215444e157"),
+            ("2^-100", "≈7.8886090522e-31"),
         ] {
             assert_eq!(evaluate(input, true, 0).expect(input).format(), shown);
             assert_eq!(evaluate(shown, true, 0).expect(shown).format(), shown);
