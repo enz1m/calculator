@@ -625,6 +625,8 @@ impl Calculator {
 }
 fn copy_result(value: String) -> Task<Message> {
     let failure = crate::i18n::tr("Could not copy the result");
+    // Other apps cannot parse the approximation mark, so copy the number alone.
+    let value = value.trim_start_matches('≈').to_owned();
     iced::clipboard::write(value)
         .map(move |result| Message::ClipboardStatus(result.map_err(|_| failure.clone())))
 }
