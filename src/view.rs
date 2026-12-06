@@ -242,7 +242,11 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
             .tone(TextTone::Danger)
             .into()
     } else if let Some(preview) = app.preview() {
-        enz_text(format!("= {preview}"))
+        let preview = match preview.strip_prefix('≈') {
+            Some(value) => format!("≈ {value}"),
+            None => format!("= {preview}"),
+        };
+        enz_text(preview)
             .size_px(12.0)
             .single_line_elided()
             .tone(TextTone::Muted)
