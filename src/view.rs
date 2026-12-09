@@ -38,6 +38,7 @@ pub(crate) fn root(app: &Calculator) -> Element<'_, Message> {
             use enzui_widgets::action_bar::ActionItem;
             enz_title_bar()
                 .title(tr("Calculator"))
+                .phone_large_title(true)
                 .actions(
                     vec![
                         ActionItem::icon(
