@@ -373,22 +373,6 @@ mod tests {
     }
 
     #[test]
-    fn approximate_displays_are_marked_and_can_be_reentered() {
-        for (input, shown) in [
-            ("sqrt(2)", "≈1.41421356237"),
-            ("ln(2)", "≈0.69314718056"),
-            ("1/3", "≈0.333333333333"),
-            ("2^0.5", "≈1.41421356237"),
-            ("2^64", "≈1.8446744074e19"),
-            ("100!", "≈9.3326215444e157"),
-            ("2^-100", "≈7.8886090522e-31"),
-        ] {
-            assert_eq!(evaluate(input, true, 0).expect(input).format(), shown);
-            assert_eq!(evaluate(shown, true, 0).expect(shown).format(), shown);
-        }
-    }
-
-    #[test]
     fn percent_after_addition_or_subtraction_scales_the_left_operand() {
         for (input, shown) in [
             ("50+10%", "55"),

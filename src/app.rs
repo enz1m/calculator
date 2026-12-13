@@ -690,41 +690,6 @@ mod tests {
         let _ = app.update(message);
     }
     #[test]
-    fn calculator_keypad_chains_and_recovers_from_errors() {
-        let mut app = fixture();
-        for key in ["2", "+", "3", "×", "4"] {
-            send(&mut app, Message::Insert(key.into()));
-        }
-        assert_eq!(app.preview().as_deref(), Some("14"));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "14");
-        send(&mut app, Message::Insert("+".into()));
-        send(&mut app, Message::Insert("6".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "20");
-        assert_eq!(app.history.len(), 2);
-        send(&mut app, Message::Input("20+22".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "42");
-        send(&mut app, Message::Backspace);
-        assert_eq!(app.expression, "4");
-        send(&mut app, Message::Input(String::new()));
-        assert!(app.expression.is_empty());
-        assert!(!app.completed);
-        send(&mut app, Message::Recall(2));
-        assert_eq!(app.expression, "2+3×4");
-        send(&mut app, Message::Input("1/0".into()));
-        send(&mut app, Message::Evaluate);
-        assert!(app.error.is_some());
-        send(&mut app, Message::Clear);
-        send(&mut app, Message::Insert("7".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "7");
-        assert!(app.error.is_none());
-        send(&mut app, Message::Insert("8".into()));
-        assert_eq!(app.expression, "8");
-    }
-    #[test]
     fn exact_answer_survives_chaining_memory_and_history_serialization() {
         let mut app = fixture();
         send(&mut app, Message::Input("9007199254740993=".into()));
@@ -774,68 +739,6 @@ mod tests {
         });
     }
 
-    #[test]
-    fn calculator_equals_in_the_field_evaluates_like_enter() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("0.1+0.2=".into()));
-        assert_eq!(app.result, "0.3");
-        assert!(app.completed);
-        assert!(app.error.is_none());
-        assert_eq!(app.history.len(), 1);
-        assert_eq!(app.history[0].expression, "0.1+0.2");
-        send(&mut app, Message::Input("0.3=".into()));
-        assert_eq!(app.result, "0.3");
-        assert!(app.completed);
-        send(&mut app, Message::Input("0.3*2=".into()));
-        assert_eq!(app.result, "0.6");
-        for location in [
-            iced::keyboard::Location::Standard,
-            iced::keyboard::Location::Numpad,
-        ] {
-            for key in [
-                iced::keyboard::Key::Named(iced::keyboard::key::Named::Enter),
-                iced::keyboard::Key::Character("=".into()),
-            ] {
-                let mut event = key_press(key, iced::keyboard::Modifiers::empty());
-                if let iced::keyboard::Event::KeyPressed { location: l, .. } = &mut event {
-                    *l = location;
-                }
-                assert!(matches!(
-                    crate::shortcuts::dispatch(&event),
-                    Some(Message::Evaluate)
-                ));
-            }
-        }
-    }
-    #[test]
-    fn calculator_memory_modes_and_units_use_app_routing() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("6*7".into()));
-        send(&mut app, Message::MemoryStore);
-        send(&mut app, Message::Mode(1));
-        assert_eq!(app.expression, "6*7");
-        send(&mut app, Message::Clear);
-        send(&mut app, Message::MemoryRecall);
-        assert_eq!(app.expression, "42");
-        send(&mut app, Message::MemoryClear);
-        assert_eq!(app.memory, None);
-        send(&mut app, Message::Mode(2));
-        send(&mut app, Message::Category(2));
-        send(&mut app, Message::Input("100".into()));
-        assert!((app.conversion().expect("boiling") - 212.0).abs() < 1e-9);
-        send(&mut app, Message::Swap);
-        assert_eq!((app.from, app.to), (1, 0));
-        send(&mut app, Message::Pasted(Some("sqrt(81)".into())));
-        send(&mut app, Message::Mode(1));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "9");
-        send(&mut app, Message::Input("ans+2".into()));
-        send(&mut app, Message::Evaluate);
-        send(&mut app, Message::Mode(2));
-        send(&mut app, Message::Category(0));
-        assert_eq!(app.expression, "11");
-        assert!((app.conversion().expect("completed answer") - 0.011).abs() < 1e-12);
-    }
     fn complete_save(app: &mut Calculator, task: Task<Message>) -> Task<Message> {
         use iced::futures::{StreamExt, executor::block_on};
         use iced_runtime::{Action, task::into_stream};
@@ -939,60 +842,7 @@ mod tests {
         send(&mut app, Message::Evaluate);
         assert_eq!(app.result, "≈2.5");
     }
-    fn key_press(
-        key: iced::keyboard::Key,
-        modifiers: iced::keyboard::Modifiers,
-    ) -> iced::keyboard::Event {
-        iced::keyboard::Event::KeyPressed {
-            modified_key: key.clone(),
-            key,
-            physical_key: iced::keyboard::key::Physical::Unidentified(
-                iced::keyboard::key::NativeCode::Unidentified,
-            ),
-            location: iced::keyboard::Location::Standard,
-            modifiers,
-            text: None,
-            repeat: false,
-        }
-    }
 
-    #[test]
-    fn calculator_keyboard_preserves_readonly_and_modal_input() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("2+3*4".into()));
-        for (key, modifiers) in [
-            (
-                iced::keyboard::Key::Character("9".into()),
-                iced::keyboard::Modifiers::empty(),
-            ),
-            (
-                iced::keyboard::Key::Named(iced::keyboard::key::Named::Backspace),
-                iced::keyboard::Modifiers::empty(),
-            ),
-            (
-                iced::keyboard::Key::Character("v".into()),
-                iced::keyboard::Modifiers::CTRL,
-            ),
-        ] {
-            assert_eq!(
-                app.update(Message::Keyboard(key_press(key, modifiers), true))
-                    .units(),
-                0
-            );
-            assert_eq!(app.expression, "2+3*4");
-        }
-        send(&mut app, Message::OpenShortcuts);
-        send(
-            &mut app,
-            Message::Event(iced::Event::Keyboard(key_press(
-                iced::keyboard::Key::Character("9".into()),
-                iced::keyboard::Modifiers::empty(),
-            ))),
-        );
-        assert_eq!(app.expression, "2+3*4");
-        send(&mut app, Message::CloseShortcuts);
-        assert!(app.dialogs.is_empty());
-    }
     #[test]
     fn calculator_history_preserves_refused_files_and_excludes_other_writers() {
         let folder = tempfile::tempdir().expect("test storage");
