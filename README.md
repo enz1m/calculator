@@ -59,8 +59,8 @@ Click a screenshot to view it at full size.
 Run these commands on an x86-64 Linux desktop with Flatpak.
 
 ```sh
-flatpak remote-add --user --if-not-exists enzimos https://flatpak.enzim.dev/enzimos.flatpakrepo
-flatpak install --user enzimos dev.enzim.Calculator
+flatpak remote-add --user --if-not-exists enzim https://flatpak.enzim.dev/enzim.flatpakrepo
+flatpak install --user enzim dev.enzim.Calculator
 ```
 
 If the launcher opens an older build, see [Flatpak troubleshooting](https://enzim.dev/docs/apps#install-with-flatpak).
