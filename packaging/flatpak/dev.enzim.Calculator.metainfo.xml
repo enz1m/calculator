@@ -8,7 +8,7 @@
   <description>
     <p>Calculator evaluates basic and scientific expressions, converts units, and keeps recent results available in a reusable history.</p>
   </description>
-  <developer id="io.github.enz1m">
+  <developer id="dev.enzim">
     <name>enzUI contributors</name>
   </developer>
   <launchable type="desktop-id">dev.enzim.Calculator.desktop</launchable>
