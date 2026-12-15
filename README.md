@@ -96,8 +96,8 @@ The app follows the shared enzUI theme at `$XDG_CONFIG_HOME/enzui/theme.toml`
 or the theme override. Run with `--light` or `--dark` for a session override.
 
 The latest 100 calculations are stored in
-`$XDG_DATA_HOME/enz-calculator/history.json` (normally
-`~/.local/share/enz-calculator/history.json`). Clear history removes them.
+`$XDG_DATA_HOME/enzim-calculator/history.json` (normally
+`~/.local/share/enzim-calculator/history.json`). Clear history removes them.
 Memory is session-only. History writes are atomic; a lock prevents competing
 writers. Invalid, oversized, symlinked or non-regular history files are preserved
 and saving is disabled for that session. A second launch activates the running

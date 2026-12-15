@@ -666,7 +666,7 @@ fn default_degrees() -> bool {
 }
 
 fn history_path() -> Option<std::path::PathBuf> {
-    dirs::data_local_dir().map(|p| p.join("enz-calculator/history.json"))
+    dirs::data_local_dir().map(|p| p.join("enzim-calculator/history.json"))
 }
 
 fn events(event: iced::Event, status: iced::event::Status, _: iced::window::Id) -> Option<Message> {

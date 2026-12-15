@@ -7,7 +7,7 @@
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "enz-calculator",
+  "command": "enzim-calculator",
   "finish-args": [
     "--socket=wayland",
     "--device=dri"
@@ -21,7 +21,7 @@
       "buildsystem": "simple",
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
-        "install -Dm755 target/release/enz-calculator /app/bin/enz-calculator",
+        "install -Dm755 target/release/enzim-calculator /app/bin/enzim-calculator",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.desktop /app/share/applications/dev.enzim.Calculator.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.metainfo.xml /app/share/metainfo/dev.enzim.Calculator.metainfo.xml",
         "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calculator.svg",
