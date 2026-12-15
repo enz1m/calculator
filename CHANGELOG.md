@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15 — 2026-12-15
+
+- The app ID is now dev.enzim.Calculator.
+
 ## 0.1.6 — 2026-11-30
 
 - Translate the app into the supported desktop languages.

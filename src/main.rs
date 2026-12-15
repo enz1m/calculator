@@ -8,7 +8,7 @@ mod storage;
 mod units;
 mod view;
 
-const APP_ID: &str = "org.enzimos.Calculator";
+const APP_ID: &str = "dev.enzim.Calculator";
 
 fn main() -> iced::Result {
     use enzui_widgets::app_shell::{DesktopApplicationIdentity, ShellLayout};

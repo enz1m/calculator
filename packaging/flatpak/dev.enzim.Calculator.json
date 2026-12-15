@@ -1,5 +1,5 @@
 {
-  "app-id": "org.enzimos.Calculator",
+  "app-id": "dev.enzim.Calculator",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
@@ -22,12 +22,12 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
         "install -Dm755 target/release/enz-calculator /app/bin/enz-calculator",
-        "install -Dm644 packaging/flatpak/org.enzimos.Calculator.desktop /app/share/applications/org.enzimos.Calculator.desktop",
-        "install -Dm644 packaging/flatpak/org.enzimos.Calculator.metainfo.xml /app/share/metainfo/org.enzimos.Calculator.metainfo.xml",
-        "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/org.enzimos.Calculator.svg",
-        "install -Dm644 assets/calculator.png /app/share/icons/hicolor/512x512/apps/org.enzimos.Calculator.png",
-        "install -Dm644 LICENSE /app/share/licenses/org.enzimos.Calculator/LICENSE",
-        "install -Dm644 assets/calculator-icon.LICENSE /app/share/licenses/org.enzimos.Calculator/calculator-icon.LICENSE"
+        "install -Dm644 packaging/flatpak/dev.enzim.Calculator.desktop /app/share/applications/dev.enzim.Calculator.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Calculator.metainfo.xml /app/share/metainfo/dev.enzim.Calculator.metainfo.xml",
+        "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calculator.svg",
+        "install -Dm644 assets/calculator.png /app/share/icons/hicolor/512x512/apps/dev.enzim.Calculator.png",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Calculator/LICENSE",
+        "install -Dm644 assets/calculator-icon.LICENSE /app/share/licenses/dev.enzim.Calculator/calculator-icon.LICENSE"
       ],
       "sources": [
         {
@@ -38,7 +38,7 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.14/calculator-cargo-vendor-0.1.14.tar.xz",
+          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.15/calculator-cargo-vendor-0.1.15.tar.xz",
           "sha256": "7b8ec096a90cfccb1d5a3d93c419c72a64990cc5bca3146ed8c61c1107342885",
           "strip-components": 1
         },

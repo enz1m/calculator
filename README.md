@@ -60,7 +60,7 @@ Run these commands on an x86-64 Linux desktop with Flatpak.
 
 ```sh
 flatpak remote-add --user --if-not-exists enzimos https://flatpak.enzim.dev/enzimos.flatpakrepo
-flatpak install --user enzimos org.enzimos.Calculator
+flatpak install --user enzimos dev.enzim.Calculator
 ```
 
 If the launcher opens an older build, see [Flatpak troubleshooting](https://enzim.dev/docs/apps#install-with-flatpak).
@@ -92,7 +92,7 @@ X11 sessions.
 
 The app follows the shared enzUI theme at `$XDG_CONFIG_HOME/enzui/theme.toml`
 (normally `~/.config/enzui/theme.toml`). An adjacent
-`org.enzimos.Calculator.toml` can override Calculator's tokens. Both reload live. Text follows the desktop font
+`dev.enzim.Calculator.toml` can override Calculator's tokens. Both reload live. Text follows the desktop font
 or the theme override. Run with `--light` or `--dark` for a session override.
 
 The latest 100 calculations are stored in

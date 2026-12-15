@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.enzimos.Calculator</id>
+  <id>dev.enzim.Calculator</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
   <name>Calculator</name>
@@ -11,7 +11,7 @@
   <developer id="io.github.enz1m">
     <name>enzUI contributors</name>
   </developer>
-  <launchable type="desktop-id">org.enzimos.Calculator.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Calculator.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/calculator</url>
   <url type="bugtracker">https://github.com/enz1m/calculator/issues</url>
   <screenshots>
@@ -22,6 +22,7 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.15" date="2026-12-15"><description><p>The app ID is now dev.enzim.Calculator.</p></description></release>
     <release version="0.1.14" date="2026-12-12">
       <description><p>Scrolling long lists reuses the rows already on screen, software rendering skips hidden work, and keyboard focus stays visible on selected rows and highlighted cards.</p></description>
     </release>
