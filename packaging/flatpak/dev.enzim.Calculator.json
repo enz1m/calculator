@@ -1,15 +1,16 @@
 {
-  "app-id": "org.enzimos.Calculator",
+  "app-id": "dev.enzim.Calculator",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "25.08",
+  "runtime-version": "26.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "enz-calculator",
+  "command": "enzim-calculator",
   "finish-args": [
     "--socket=wayland",
+    "--talk-name=org.a11y.Bus",
     "--device=dri"
   ],
   "build-options": {
@@ -21,13 +22,13 @@
       "buildsystem": "simple",
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
-        "install -Dm755 target/release/enz-calculator /app/bin/enz-calculator",
-        "install -Dm644 packaging/flatpak/org.enzimos.Calculator.desktop /app/share/applications/org.enzimos.Calculator.desktop",
-        "install -Dm644 packaging/flatpak/org.enzimos.Calculator.metainfo.xml /app/share/metainfo/org.enzimos.Calculator.metainfo.xml",
-        "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/org.enzimos.Calculator.svg",
-        "install -Dm644 assets/calculator.png /app/share/icons/hicolor/512x512/apps/org.enzimos.Calculator.png",
-        "install -Dm644 LICENSE /app/share/licenses/org.enzimos.Calculator/LICENSE",
-        "install -Dm644 assets/calculator-icon.LICENSE /app/share/licenses/org.enzimos.Calculator/calculator-icon.LICENSE"
+        "install -Dm755 target/release/enzim-calculator /app/bin/enzim-calculator",
+        "install -Dm644 packaging/flatpak/dev.enzim.Calculator.desktop /app/share/applications/dev.enzim.Calculator.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Calculator.metainfo.xml /app/share/metainfo/dev.enzim.Calculator.metainfo.xml",
+        "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calculator.svg",
+        "install -Dm644 assets/calculator.png /app/share/icons/hicolor/512x512/apps/dev.enzim.Calculator.png",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Calculator/LICENSE",
+        "install -Dm644 assets/calculator-icon.LICENSE /app/share/licenses/dev.enzim.Calculator/calculator-icon.LICENSE"
       ],
       "sources": [
         {
@@ -38,8 +39,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.10/calculator-cargo-vendor-0.1.10.tar.xz",
-          "sha256": "db15f668ba24afed2bc4ece99ddc7cbb34a9da9964e56eb6e2d5f56da14f4703",
+          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.16/calculator-cargo-vendor-0.1.16.tar.xz",
+          "sha256": "9906918116eab53fdfb9654ff65dbaa13c6ab451904842e76a9ff4f316b42dc7",
           "strip-components": 1
         },
         {

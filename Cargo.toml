@@ -1,6 +1,6 @@
 [package]
-name = "enz-calculator"
-version = "0.1.10"
+name = "enzim-calculator"
+version = "0.1.17"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -12,16 +12,19 @@ publish = false
 resolver = "3"
 
 [dependencies]
-iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "0832a95be1c9686a7af490ab1091804b44368777", features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
-enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "ae578d3af9d840535ba66ea2d58da392c70ba4b4" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "ae578d3af9d840535ba66ea2d58da392c70ba4b4" }
-enzui-widgets = { features = ["application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "ae578d3af9d840535ba66ea2d58da392c70ba4b4" }
+iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "f1193451608079188e5c6a42cce75bb8691f8118", features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
+enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "b50af6445029a4d2d855f4153a29f77293572820" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "b50af6445029a4d2d855f4153a29f77293572820" }
+enzui-widgets = { features = ["application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "b50af6445029a4d2d855f4153a29f77293572820" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 dirs = "5"
+num-bigint = { version = "0.4", features = ["serde"] }
+num-rational = { version = "0.4", features = ["serde"] }
+num-traits = "0.2"
 
 [dev-dependencies]
-iced_runtime = { git = "https://github.com/enz1m/enzim-iced.git", rev = "0832a95be1c9686a7af490ab1091804b44368777" }
+iced_runtime = { git = "https://github.com/enz1m/enzim-iced.git", rev = "f1193451608079188e5c6a42cce75bb8691f8118" }
 tempfile = "3"
 
 [profile.dev]
@@ -35,6 +38,9 @@ incremental = false
 
 [profile.test]
 debug = 0
+
+[profile.test.package."*"]
+opt-level = 0
 
 [lints.rust]
 unsafe_code = "forbid"

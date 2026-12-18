@@ -1,11 +1,12 @@
 use crate::app::Saved;
+use crate::number::MAX_EXPRESSION_BYTES;
 use enzui_core::atomic_state::{open_state_file_nofollow, save_atomic_raw};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
 
-const MAX_BYTES: u64 = 262_144;
+pub(crate) const MAX_BYTES: u64 = 1_048_576;
 
 pub(crate) fn load(path: &Path) -> io::Result<Saved> {
     let file = match open_state_file_nofollow(path) {
@@ -24,7 +25,9 @@ pub(crate) fn load(path: &Path) -> io::Result<Saved> {
     let saved: Saved = serde_json::from_slice(&bytes)?;
     if saved.history.len() > 100
         || saved.history.iter().any(|entry| {
-            entry.expression.len() > 1024 || entry.result.len() > 128 || !entry.answer.is_finite()
+            entry.expression.len() > MAX_EXPRESSION_BYTES
+                || entry.result.len() > MAX_EXPRESSION_BYTES
+                || !entry.answer.is_valid()
         })
     {
         return Err(io::Error::new(

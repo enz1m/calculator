@@ -54,6 +54,17 @@ Click a screenshot to view it at full size.
 - Native text drag and drop, clipboard, keyboard shortcuts and accessible controls.
 - Light and dark themes, desktop text scaling, English, German and Arabic.
 
+## Install with Flatpak
+
+Run these commands on an x86-64 Linux desktop with Flatpak.
+
+```sh
+flatpak remote-add --user --if-not-exists enzim https://flatpak.enzim.dev/enzim.flatpakrepo
+flatpak install --user enzim dev.enzim.Calculator
+```
+
+If the launcher opens an older build, see [Flatpak troubleshooting](https://enzim.dev/docs/apps#install-with-flatpak).
+
 ## Build and run
 
 Linux with Rust **1.99.1**, a C compiler, pkg-config and Wayland development
@@ -81,12 +92,12 @@ X11 sessions.
 
 The app follows the shared enzUI theme at `$XDG_CONFIG_HOME/enzui/theme.toml`
 (normally `~/.config/enzui/theme.toml`). An adjacent
-`org.enzimos.Calculator.toml` can override Calculator's tokens. Both reload live. Text follows the desktop font
+`dev.enzim.Calculator.toml` can override Calculator's tokens. Both reload live. Text follows the desktop font
 or the theme override. Run with `--light` or `--dark` for a session override.
 
 The latest 100 calculations are stored in
-`$XDG_DATA_HOME/enz-calculator/history.json` (normally
-`~/.local/share/enz-calculator/history.json`). Clear history removes them.
+`$XDG_DATA_HOME/enzim-calculator/history.json` (normally
+`~/.local/share/enzim-calculator/history.json`). Clear history removes them.
 Memory is session-only. History writes are atomic; a lock prevents competing
 writers. Invalid, oversized, symlinked or non-regular history files are preserved
 and saving is disabled for that session. A second launch activates the running

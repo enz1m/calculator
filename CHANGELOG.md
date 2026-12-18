@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.17 — 2026-12-16
+
+- Screen readers can now see and read the app.
+- The app now uses the 26.08 Freedesktop runtime.
+
+## 0.1.16 — 2026-12-16
+
+- The app command is now enzim-calculator, and integration with the desktop uses the dev.enzim service names.
+
+## 0.1.15 — 2026-12-15
+
+- The app ID is now dev.enzim.Calculator.
+
 ## 0.1.6 — 2026-11-30
 
 - Translate the app into the supported desktop languages.

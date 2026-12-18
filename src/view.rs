@@ -180,18 +180,20 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
     let spacing = app.themes.theme().spacing;
     let mut entries = column![].spacing(spacing.xs()).width(Length::Fill);
     for (index, entry) in app.history.iter().enumerate().rev() {
+        let expression = crate::i18n::localize_number(&entry.expression);
+        let result = crate::i18n::localize_number(&entry.result);
         entries = entries.push(
             enz_list_row_surface_lazy(
                 column![
-                    enz_text(&entry.expression)
+                    enz_text(&expression)
                         .size_px(12.0)
                         .tone(TextTone::Muted)
                         .single_line_elided(),
-                    enz_text_field_owned("", "", entry.result.clone(), Message::Input)
+                    enz_text_field_owned("", "", result.clone(), Message::Input)
                         .id(iced::advanced::widget::Id::from(format!(
                             "history-result-{index}"
                         )))
-                        .aria_label(format!("{} {}", tr("Result"), entry.result))
+                        .aria_label(format!("{} {result}", tr("Result")))
                         .size(TextFieldSize::Sm)
                         .variant(FieldVariant::Outlined)
                         .border_variant(FieldVariant::Inline)
@@ -222,14 +224,14 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
                             "calculator-history-copy-{index}"
                         )))
                         .size(26.0, 14.0)
-                        .aria_label(format!("{} {}", tr("Copy result"), entry.result))
+                        .aria_label(format!("{} {result}", tr("Copy result")))
                         .tooltip(tr("Copy result")),
                     enz_toolbar_icon("corner-up-left", Message::Recall(index))
                         .id(iced::advanced::widget::Id::from(format!(
                             "calculator-recall-{index}"
                         )))
                         .size(26.0, 14.0)
-                        .aria_label(format!("{} {}", tr("Use"), entry.expression))
+                        .aria_label(format!("{} {expression}", tr("Use")))
                         .tooltip(tr("Use")),
                 ]
                 .align_y(iced::Alignment::Center),
@@ -268,7 +270,11 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
             .tone(TextTone::Danger)
             .into()
     } else if let Some(preview) = app.preview() {
-        enz_text(format!("= {preview}"))
+        let preview = match preview.strip_prefix('≈') {
+            Some(value) => format!("≈ {value}"),
+            None => format!("= {preview}"),
+        };
+        enz_text(preview)
             .size_px(12.0)
             .single_line_elided()
             .tone(TextTone::Muted)
@@ -358,6 +364,7 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
     } else {
         ButtonSize::Lg
     };
+    let decimal = crate::i18n::decimal_separator().to_string();
     let lines: Vec<Vec<(&str, &str)>> = if scientific {
         vec![
             vec![
@@ -427,6 +434,7 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
                 "⌫" => Message::Backspace,
                 "±" => Message::Sign,
                 "=" => Message::Evaluate,
+                "." => Message::Insert(decimal.clone()),
                 _ => Message::Insert(value.into()),
             };
             let kind = if label == "=" {
@@ -437,6 +445,7 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
                 ButtonKind::Primary
             };
             let name = match label {
+                "." => &decimal,
                 "⌫" => "Backspace",
                 "±" => "Change sign",
                 "×" => "Multiply",
@@ -447,7 +456,7 @@ fn keypad(app: &Calculator) -> Element<'_, Message> {
                 "=" => "Calculate · Enter",
                 other => other,
             };
-            let key = enz_button(label, message)
+            let key = enz_button(if label == "." { &decimal } else { label }, message)
                 .kind(kind)
                 .size(key_size)
                 .id(iced::advanced::widget::Id::from(format!(
@@ -529,9 +538,7 @@ fn converter(app: &Calculator) -> Element<'_, Message> {
         enz_surface(
             row![
                 calculation_input(
-                    &app.conversion()
-                        .map(crate::engine::format_number)
-                        .unwrap_or_else(|e| e.to_string()),
+                    &app.conversion_result().unwrap_or_else(|e| e.to_string()),
                     "",
                     18.0,
                     "conversion-result".into(),
