@@ -4,6 +4,8 @@ A native Linux calculator built with [enzUI](https://github.com/enz1m/enzui).
 Evaluate expressions, use scientific functions and convert units in a compact
 window that follows your desktop's theme.
 
+[Calculator on enzim.dev](https://enzim.dev/apps/calculator)
+
 <table>
   <tr>
     <td align="center">
