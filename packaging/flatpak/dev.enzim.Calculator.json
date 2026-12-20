@@ -10,6 +10,8 @@
   "command": "enzim-calculator",
   "finish-args": [
     "--socket=wayland",
+    "--filesystem=xdg-run/enzui:ro",
+    "--filesystem=~/.local/state/enzui/apps/dev.enzim.Calculator.credential.json:ro",
     "--talk-name=org.a11y.Bus",
     "--device=dri"
   ],
@@ -21,8 +23,10 @@
       "name": "calculator",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --features center",
         "install -Dm755 target/release/enzim-calculator /app/bin/enzim-calculator",
+        "mkdir -p /app/share/enzui/agent-apps",
+        "/app/bin/enzim-calculator --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Calculator.json",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.desktop /app/share/applications/dev.enzim.Calculator.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.metainfo.xml /app/share/metainfo/dev.enzim.Calculator.metainfo.xml",
         "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calculator.svg",

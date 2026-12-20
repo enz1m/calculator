@@ -45,6 +45,8 @@ pub(crate) enum Message {
     Keyboard(iced::keyboard::Event, bool),
     Toast(enzui_widgets::toast_host::ToastEvent),
     HistorySaved(Result<(), String>),
+    #[cfg(feature = "center")]
+    Center(enzui_agent::center::ConnectorEvent),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Entry {
@@ -86,6 +88,8 @@ pub(crate) struct Calculator {
     pub completed: bool,
     pub toasts: enzui_widgets::toast_host::ToastHost,
     toast_expiry: enzui_widgets::toast_host::ToastExpirySchedule,
+    #[cfg(feature = "center")]
+    pub(crate) center: Option<enzui_agent::center::CenterHost<crate::center::CenterCall>>,
     storage: Option<std::path::PathBuf>,
     // The writer must finish before the history lock is released.
     save_writer: Option<crate::storage::BackgroundWriter>,
@@ -153,6 +157,8 @@ impl Calculator {
                 completed: false,
                 toasts: enzui_widgets::toast_host::ToastHost::new().id_prefix("calculator-toast"),
                 toast_expiry: Default::default(),
+                #[cfg(feature = "center")]
+                center: None,
                 storage,
                 _storage_lock: storage_lock,
                 save_in_flight: false,
@@ -164,6 +170,10 @@ impl Calculator {
         );
         if let Some(notice) = notice {
             app.0.notify(notice, ToastTone::Error);
+        }
+        #[cfg(feature = "center")]
+        if !cfg!(test) {
+            app.0.start_center();
         }
         app
     }
@@ -194,6 +204,8 @@ impl Calculator {
                         Message::Toast(enzui_widgets::toast_host::ToastEvent::Tick(now))
                     })
                 }),
+            #[cfg(feature = "center")]
+            self.center_subscription(),
         ])
     }
     pub fn preview(&self) -> Option<String> {
@@ -238,6 +250,8 @@ impl Calculator {
                 | Message::Pasted(Some(_))
         );
         match message {
+            #[cfg(feature = "center")]
+            Message::Center(event) => return self.center_event(event),
             Message::Theme(event) => {
                 return self
                     .themes
