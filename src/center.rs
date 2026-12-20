@@ -168,7 +168,7 @@ impl BackgroundApp for Background {
         match message {
             BgMsg::App(msg) => {
                 if matches!(msg, Message::Launched) {
-                    if !self.app.desktop.drain(None).0.is_empty() {
+                    if !self.app.desktop.drain::<()>(None).0.is_empty() {
                         self.present = true;
                     }
                     return Task::none();
