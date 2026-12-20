@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug)]
 pub(crate) enum Message {
+    AppAbout(enzui_widgets::about_dialog::AboutAction),
     Theme(Box<ThemeEvent>),
     Launched,
     ToggleMenu,
@@ -66,6 +67,7 @@ pub(crate) enum DialogKey {
 
 pub(crate) struct Calculator {
     pub desktop: enzui_widgets::single_instance::SingleInstance,
+    pub about_open: bool,
     pub menu_open: bool,
     pub window_size: iced::Size,
     pub dialogs: enzui_widgets::modal_host::DialogStack<DialogKey>,
@@ -132,6 +134,7 @@ impl Calculator {
         let mut app = (
             Self {
                 desktop: enzui_widgets::single_instance::SingleInstance::standalone(),
+                about_open: false,
                 menu_open: false,
                 window_size: iced::Size::new(420.0, 620.0),
                 dialogs: enzui_widgets::modal_host::DialogStack::new(),
@@ -242,6 +245,10 @@ impl Calculator {
                     .map(|event| Message::Theme(Box::new(event)));
             }
             Message::Launched => return self.desktop.drain(None).1,
+            Message::AppAbout(event) => {
+                self.menu_open = false;
+                return event.update(&mut self.about_open);
+            }
             Message::ToggleMenu => self.menu_open = !self.menu_open,
             Message::CloseMenu => self.menu_open = false,
             Message::OpenShortcuts => {
@@ -440,7 +447,8 @@ impl Calculator {
             Message::Event(iced::Event::Window(iced::window::Event::CloseRequested)) => {
                 return self.begin_close();
             }
-            Message::Event(iced::Event::Keyboard(_)) if !self.dialogs.is_empty() => {}
+            Message::Event(iced::Event::Keyboard(_))
+                if self.about_open || !self.dialogs.is_empty() => {}
             // Read-only inputs may ignore keys that global calculator bindings mutate.
             Message::Event(iced::Event::Keyboard(event)) => {
                 let ids = if self.mode == 2 {
@@ -458,7 +466,7 @@ impl Calculator {
                 })
                 .map(move |read_only| Message::Keyboard(event.clone(), read_only));
             }
-            Message::Keyboard(_, _) if !self.dialogs.is_empty() => {}
+            Message::Keyboard(_, _) if self.about_open || !self.dialogs.is_empty() => {}
             Message::Keyboard(event, read_only) => {
                 if read_only {
                     if let Some(
