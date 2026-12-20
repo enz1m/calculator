@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.21 — 2026-12-20
+
+- Keep headless Assistant background worker headless on empty startup single-instance wake.
+
 ## 0.1.20 — 2026-12-20
 
 - Add headless Assistant support for evaluating mathematical expressions.
