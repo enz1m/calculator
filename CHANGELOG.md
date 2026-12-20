@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 — 2026-12-20
+
+- Add headless Assistant support for evaluating mathematical expressions.
+
 ## 0.1.19 — 2026-12-20
 
 - Choose About Calculator from the menu to see the app version, licence, website and source code.
