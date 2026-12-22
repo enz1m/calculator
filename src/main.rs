@@ -20,11 +20,9 @@ fn main() -> iced::Result {
     for flag in std::env::args().skip(1) {
         if flag == "--export-agent-manifest" {
             use std::io::Write;
-            let bytes = enzui_agent::center::installed::manifest(
-                &center::registry(),
-                center::metadata(),
-            )
-            .expect("valid Calculator tool catalog");
+            let bytes =
+                enzui_agent::center::installed::manifest(&center::registry(), center::metadata())
+                    .expect("valid Calculator tool catalog");
             std::io::stdout().write_all(&bytes).expect("write catalog");
             return Ok(());
         }
