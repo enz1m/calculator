@@ -309,10 +309,12 @@ impl Calculator {
             }
             Message::Input(value) => {
                 if value.len() <= MAX_EXPRESSION_BYTES {
+                    let mut move_cursor = false;
                     if self.completed {
                         if let Some(suffix) = value.strip_prefix(&self.result) {
                             let suffix = suffix.to_owned();
                             self.insert(&suffix);
+                            move_cursor = self.expression != value;
                         } else {
                             self.expression = value;
                         }
@@ -321,6 +323,9 @@ impl Calculator {
                     }
                     self.completed = false;
                     self.error = None;
+                    if move_cursor {
+                        return move_expression_cursor_to_end();
+                    }
                 }
             }
             Message::Insert(value) => self.insert(&value),
@@ -570,7 +575,7 @@ impl Calculator {
                     },
                 );
                 self.history.truncate(100);
-                self.save()
+                Task::batch([self.save(), move_expression_cursor_to_end()])
             }
             Err(error) => {
                 self.error = Some(error.to_string());
@@ -683,6 +688,12 @@ fn focus_expression() -> Task<Message> {
     ))
 }
 
+fn move_expression_cursor_to_end() -> Task<Message> {
+    iced::widget::operation::move_cursor_to_end(iced::advanced::widget::Id::new(
+        "calculator-expression",
+    ))
+}
+
 fn default_degrees() -> bool {
     true
 }
@@ -743,11 +754,12 @@ mod tests {
         use iced_runtime::{Action, task::into_stream};
 
         let mut actions = into_stream(task).expect("a save task");
-        let Some(Action::Output(message @ Message::HistorySaved(_))) = block_on(actions.next())
-        else {
-            panic!("expected a history save completion");
-        };
-        app.update(message)
+        while let Some(action) = block_on(actions.next()) {
+            if let Action::Output(message @ Message::HistorySaved(_)) = action {
+                return app.update(message);
+            }
+        }
+        panic!("expected a history save completion")
     }
 
     fn assert_exit(task: Task<Message>) {
@@ -767,7 +779,17 @@ mod tests {
         let first = app.update(Message::Input("0=".into()));
         for number in 1..105 {
             send(&mut app, Message::Input(number.to_string()));
-            assert!(iced_runtime::task::into_stream(app.update(Message::Evaluate)).is_none());
+            let task = app.update(Message::Evaluate);
+            if let Some(mut actions) = iced_runtime::task::into_stream(task) {
+                while let Some(action) =
+                    iced::futures::executor::block_on(iced::futures::StreamExt::next(&mut actions))
+                {
+                    assert!(!matches!(
+                        action,
+                        iced_runtime::Action::Output(Message::HistorySaved(_))
+                    ));
+                }
+            }
         }
         let latest = complete_save(&mut app, first);
         let _ = complete_save(&mut app, latest);
