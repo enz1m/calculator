@@ -206,7 +206,7 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
                         )))
                         .size(26.0, 14.0)
                         .aria_label(format!("{} {result}", tr("Copy result")))
-                        .tooltip(tr("Copy result")),
+                        .tooltip(""),
                     enz_toolbar_icon("corner-up-left", Message::Recall(index))
                         .id(iced::advanced::widget::Id::from(format!(
                             "calculator-recall-{index}"
@@ -515,7 +515,7 @@ fn converter(app: &Calculator) -> Element<'_, Message> {
                         "calculator-conversion-copy"
                     ))
                     .aria_label(tr("Copy conversion result"))
-                    .tooltip(tr("Copy result")),
+                    .tooltip(""),
             ]
             .align_y(iced::Alignment::Center)
         )
