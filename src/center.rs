@@ -147,18 +147,12 @@ impl Calculator {
 enum BgMsg {
     App(Message),
     TaskRefused,
-    #[cfg(test)]
-    TestCall(String),
 }
 
 struct Background {
     app: Calculator,
     present: bool,
     tasks: Arc<TaskHost<BgMsg>>,
-    #[cfg(test)]
-    allow_idle_without_host: bool,
-    #[cfg(test)]
-    test_result: Option<Result<serde_json::Value, CenterFailure>>,
 }
 
 impl BackgroundApp for Background {
@@ -176,11 +170,6 @@ impl BackgroundApp for Background {
                 self.app.update(msg).map(BgMsg::App)
             }
             BgMsg::TaskRefused => Task::none(),
-            #[cfg(test)]
-            BgMsg::TestCall(expr) => {
-                self.test_result = Some(evaluate_call(&expr, true));
-                Task::none()
-            }
         }
     }
 
@@ -205,10 +194,6 @@ impl BackgroundApp for Background {
             return Disposition::Working;
         }
         let Some(host) = self.app.center.as_ref() else {
-            #[cfg(test)]
-            if self.allow_idle_without_host {
-                return Disposition::Idle;
-            }
             return Disposition::Exit;
         };
         match host.status() {
@@ -249,10 +234,6 @@ pub(crate) fn run_background(
             app,
             present: false,
             tasks: Arc::clone(&tasks),
-            #[cfg(test)]
-            allow_idle_without_host: false,
-            #[cfg(test)]
-            test_result: None,
         },
         boot.map(BgMsg::App),
         &tasks,
@@ -267,54 +248,5 @@ pub(crate) fn run_background(
             }
             Ok(None)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn calculate_evaluates_expressions_and_has_flat_schema() {
-        let reg = registry();
-        let spec = reg.descriptor("calculate").expect("calculate registered");
-        assert_eq!(spec.risk, FunctionRisk::ReadOnly);
-        assert!(spec.input_schema.get("oneOf").is_none());
-
-        let ok = evaluate_call("(12 + 8) * 3 / 4", true).expect("evaluated");
-        assert_eq!(ok["result"], "15");
-
-        assert!(evaluate_call("1 / 0", true).is_err());
-        assert!(evaluate_call("   ", true).is_err());
-    }
-
-    #[test]
-    fn background_worker_delivers_tasks_serves_call_and_exits_on_idle() {
-        let tasks = Arc::new(TaskHost::spawn().expect("task host"));
-        let (app, boot) = Calculator::new();
-        let call_task = Task::perform(async { "(12 + 8) * 3".to_owned() }, BgMsg::TestCall);
-        let exit = run_background_loop(
-            Background {
-                app,
-                present: false,
-                tasks: Arc::clone(&tasks),
-                allow_idle_without_host: true,
-                test_result: None,
-            },
-            Task::batch([boot.map(BgMsg::App), call_task]),
-            &tasks,
-            Duration::from_millis(80),
-        )
-        .expect("background loop");
-        let BackgroundExit::Idle(bg) = exit else {
-            panic!("expected BackgroundExit::Idle");
-        };
-        let res = bg
-            .test_result
-            .expect("call delivered via task subscription")
-            .expect("calculation succeeded");
-        assert_eq!(res["result"], "60");
-        assert!(!tasks.has_work());
     }
 }

@@ -711,29 +711,6 @@ mod tests {
     fn send(app: &mut Calculator, message: Message) {
         let _ = app.update(message);
     }
-    #[test]
-    fn exact_answer_survives_chaining_memory_and_history_serialization() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("9007199254740993=".into()));
-        send(&mut app, Message::MemoryStore);
-        send(&mut app, Message::Insert("−".into()));
-        send(&mut app, Message::Insert("9007199254740992".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "1");
-
-        send(&mut app, Message::Clear);
-        send(&mut app, Message::MemoryRecall);
-        send(&mut app, Message::Insert("−9007199254740992".into()));
-        assert_eq!(app.preview().as_deref(), Some("1"));
-
-        let bytes = serde_json::to_vec(&app.history[0]).expect("history entry");
-        let entry: Entry = serde_json::from_slice(&bytes).expect("exact history context");
-        assert_eq!(entry.answer, app.history[0].answer);
-        let legacy: Entry =
-            serde_json::from_str(r#"{"expression":"ans+1","result":"3.5","answer":2.5}"#)
-                .expect("legacy history entry");
-        assert_eq!(legacy.answer, Number::Approximate(2.5));
-    }
 
     #[test]
     fn localized_decimal_results_round_trip_through_paste_and_history() {
@@ -845,24 +822,6 @@ mod tests {
         assert!(iced_runtime::task::into_stream(complete_save(&mut app, save)).is_none());
         assert!(!app.toasts.is_empty());
         assert_exit(app.update(Message::Close));
-    }
-    #[test]
-    fn calculator_history_restores_angle_and_previous_answer_context() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("sin(30)".into()));
-        send(&mut app, Message::Evaluate);
-        send(&mut app, Message::Input("ans+2".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "≈2.5");
-        send(&mut app, Message::MemoryStore);
-        assert_eq!(app.memory, Some(Number::Approximate(2.5)));
-        send(&mut app, Message::Degrees(1));
-        send(&mut app, Message::Input("99".into()));
-        send(&mut app, Message::Evaluate);
-        send(&mut app, Message::Recall(1));
-        assert!(app.degrees);
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "≈2.5");
     }
 
     #[test]

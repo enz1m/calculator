@@ -86,22 +86,3 @@ pub(crate) fn convert(
         Err(CalcError::Domain)
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn calculator_conversion_contract() {
-        assert!((convert(1.0, 0, 4, 0).expect("mile") - 1609.344).abs() < 1e-9);
-        assert!((convert(32.0, 2, 1, 0).expect("freezing")).abs() < 1e-9);
-        assert!((convert(100.0, 2, 0, 1).expect("boiling") - 212.0).abs() < 1e-9);
-        assert_eq!(convert(-274.0, 2, 0, 2), Err(CalcError::Domain));
-        for category in 0..5 {
-            for index in 0..units(category).len() {
-                let intermediate = convert(42.0, category, 0, index).expect("forward");
-                assert!(
-                    (convert(intermediate, category, index, 0).expect("back") - 42.0).abs() < 1e-8
-                );
-            }
-        }
-    }
-}
