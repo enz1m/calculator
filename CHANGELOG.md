@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.22 — 2026-12-23
+
+- The cursor moves to the end after a result.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
 ## 0.1.21 — 2026-12-20
 
 - Keep headless Assistant background worker headless on empty startup single-instance wake.
