@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23 — 2026-12-26
+
+- Text fields have an edit menu, and text and glass are drawn more cleanly.
+
 ## 0.1.22 — 2026-12-23
 
 - The cursor moves to the end after a result.

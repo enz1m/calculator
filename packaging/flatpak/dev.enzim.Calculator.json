@@ -43,8 +43,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.22/calculator-cargo-vendor-0.1.22.tar.xz",
-          "sha256": "15a44bae66d16757974a9c21658ac177906c904638579e2f6f0de5ef115e4605",
+          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.23/calculator-cargo-vendor-0.1.23.tar.xz",
+          "sha256": "321802f57cde0622de48df877ee35c61ee849d2c222758346eb019132fba5ad5",
           "strip-components": 1
         },
         {
