@@ -16,8 +16,12 @@
   <url type="bugtracker">https://github.com/enz1m/calculator/issues</url>
   <screenshots>
     <screenshot type="default">
-      <caption>Calculator with a history of recent expressions</caption>
-      <image>https://raw.githubusercontent.com/enz1m/calculator/a4b7ce0430891111d98a35a552a99197e465c282/docs/screenshots/basic-light.png</image>
+      <caption>Calculator with a history of recent results</caption>
+      <image>https://raw.githubusercontent.com/enz1m/calculator/d6a4c799ac3d7cd6afafbe884f2fdaf099a7ca46/docs/screenshots/window-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Calculator in dark mode</caption>
+      <image>https://raw.githubusercontent.com/enz1m/calculator/d6a4c799ac3d7cd6afafbe884f2fdaf099a7ca46/docs/screenshots/window-dark.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
