@@ -541,31 +541,38 @@ fn converter(app: &Calculator) -> Element<'_, Message> {
         .on_select_index(Message::To)
         .width(Length::Fill),
         enz_text(tr("Result")).size_px(12.0).tone(TextTone::Muted),
-        enz_surface(
-            row![
-                calculation_input(
-                    &app.conversion_result().unwrap_or_else(|e| e.to_string()),
-                    "",
-                    18.0,
-                    "conversion-result".into(),
-                    "Conversion result",
-                    true,
-                ),
-                enz_toolbar_icon("copy", Message::Copy)
-                    .id(iced::advanced::widget::Id::new(
-                        "calculator-conversion-copy"
-                    ))
-                    .aria_label(tr("Copy conversion result"))
-                    .tooltip(""),
-            ]
-            .align_y(iced::Alignment::Center)
-        )
+        enz_surface(conversion_output(app))
         .tone(SurfaceTone::SurfaceAlt)
         .padding(spacing.space1)
         .width(Length::Fill),
     ]
-    .spacing(spacing.space5)
+    .spacing(if enzui_widgets::phone::keyboard_up() { 2.0 } else { spacing.space5 })
     .into()
+}
+
+fn conversion_output(app: &Calculator) -> Element<'_, Message> {
+    match app.conversion_result() {
+        Ok(value) => row![
+            calculation_input(
+                &value,
+                "",
+                18.0,
+                "conversion-result".into(),
+                "Conversion result",
+                true,
+            ),
+            enz_toolbar_icon("copy", Message::Copy)
+                .id(iced::advanced::widget::Id::new("calculator-conversion-copy"))
+                .aria_label(tr("Copy conversion result"))
+                .tooltip(""),
+        ]
+        .align_y(iced::Alignment::Center)
+        .into(),
+        Err(error) => container(enz_text(error.to_string()).wrap(true))
+            .padding(8)
+            .width(Length::Fill)
+            .into(),
+    }
 }
 
 fn calculation_input<'a>(
@@ -584,6 +591,7 @@ fn calculation_input<'a>(
         } else {
             TextFieldSize::Sm
         })
+        .input_purpose(iced::advanced::input_method::Purpose::Number)
         .text_size(font_size)
         .border_variant(FieldVariant::Inline)
         .quiet(true)
