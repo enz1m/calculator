@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24 — 2026-12-26
+
+- In full screen, the app reaches every edge of the screen.
+
 ## 0.1.23 — 2026-12-26
 
 - Text fields have an edit menu, and text and glass are drawn more cleanly.
