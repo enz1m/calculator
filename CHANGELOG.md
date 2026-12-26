@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.22 — 2026-12-23
+
+- The cursor moves to the end after a result.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
+## 0.1.21 — 2026-12-20
+
+- Keep headless Assistant background worker headless on empty startup single-instance wake.
+
+## 0.1.20 — 2026-12-20
+
+- Add headless Assistant support for evaluating mathematical expressions.
+
+## 0.1.19 — 2026-12-20
+
+- Choose About Calculator from the menu to see the app version, licence, website and source code.
+
+## 0.1.18 — 2026-12-20
+
+- This update includes enzUI support for clearing search fields and more even borders around full-width content.
+
 ## 0.1.17 — 2026-12-16
 
 - Screen readers can now see and read the app.

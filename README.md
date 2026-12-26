@@ -4,46 +4,19 @@ A native Linux calculator built with [enzUI](https://github.com/enz1m/enzui).
 Evaluate expressions, use scientific functions and convert units in a compact
 window that follows your desktop's theme.
 
+[Calculator on enzim.dev](https://enzim.dev/apps/calculator)
+
 <table>
   <tr>
-    <td align="center">
-      <a href="docs/screenshots/basic-light.png"><img src="docs/screenshots/basic-light.png" width="160" alt="Calculator — Default · Light"></a>
-      <br><sub>Default · Light</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/basic-dark.png"><img src="docs/screenshots/basic-dark.png" width="160" alt="Calculator — Default · Dark"></a>
-      <br><sub>Default · Dark</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/lavender.png"><img src="docs/screenshots/lavender.png" width="160" alt="Calculator — Lavender"></a>
-      <br><sub>Lavender</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/sage.png"><img src="docs/screenshots/sage.png" width="160" alt="Calculator — Sage"></a>
-      <br><sub>Sage</sub>
-    </td>
+    <td align="center"><a href="docs/screenshots/window-light.png"><img src="docs/screenshots/window-light.png" width="260" alt="Calculator with a history of recent results, light"></a><br><sub>Light</sub></td>
+    <td align="center"><a href="docs/screenshots/window-dark.png"><img src="docs/screenshots/window-dark.png" width="260" alt="Calculator with a history of recent results, dark"></a><br><sub>Dark</sub></td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="docs/screenshots/ember.png"><img src="docs/screenshots/ember.png" width="160" alt="Calculator — Ember"></a>
-      <br><sub>Ember</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/lagoon.png"><img src="docs/screenshots/lagoon.png" width="160" alt="Calculator — Lagoon"></a>
-      <br><sub>Lagoon</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/precision.png"><img src="docs/screenshots/precision.png" width="160" alt="Calculator — Precision"></a>
-      <br><sub>Precision</sub>
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/comfort.png"><img src="docs/screenshots/comfort.png" width="160" alt="Calculator — Comfort"></a>
-      <br><sub>Comfort</sub>
-    </td>
+    <td colspan="2" align="center"><a href="docs/screenshots/desktop-rosewood.webp"><img src="docs/screenshots/desktop-rosewood.webp" width="390" alt="Calculator beside Music, rosewood colours"></a><br><sub>Calculator beside Music, rosewood colours</sub></td>
   </tr>
 </table>
 
-Click a screenshot to view it at full size.
+Click a screenshot to enlarge. The screenshots show example data.
 
 ## Features
 

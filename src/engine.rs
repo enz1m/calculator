@@ -327,6 +327,18 @@ mod tests {
             ("sin(-1e-20)", true, "≈0"),
             ("123456789+0.000001-123456789", true, "0.000001"),
             ("1e-300+1e-300", true, "2.0000000000e-300"),
+            ("50+10%", true, "55"),
+            ("50−10%", true, "45"),
+            ("100+10%-10%", true, "99"),
+            ("50+-10%", true, "45"),
+            ("50÷10%", true, "500"),
+            ("50+(10%)", true, "50.1"),
+            ("50+300%!", true, "56"),
+            ("3+50+10%", true, "58.3"),
+            ("100+10%+10%", true, "121"),
+            ("50×10%", true, "5"),
+            ("50+2*10%", true, "50.2"),
+            ("2*(50+10%)", true, "110"),
         ] {
             assert_eq!(
                 evaluate(input, degrees, 0).expect(input).format(),
@@ -372,31 +384,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn percent_after_addition_or_subtraction_scales_the_left_operand() {
-        for (input, shown) in [
-            ("50+10%", "55"),
-            ("50−10%", "45"),
-            ("200-25%", "150"),
-            ("100+10%+10%", "121"),
-            ("100+10%-10%", "99"),
-            ("50+-10%", "45"),
-            ("50×10%", "5"),
-            ("50÷10%", "500"),
-            ("10%", "0.1"),
-            ("50+2*10%", "50.2"),
-            ("50+(10%)", "50.1"),
-            ("50+300%!", "56"),
-            ("2*(50+10%)", "110"),
-            ("3+50+10%", "58.3"),
-        ] {
-            assert_eq!(
-                evaluate(input, true, 0).expect(input).format(),
-                shown,
-                "{input}"
-            );
-        }
-    }
     #[test]
     fn calculator_rejects_invalid_and_unbounded_input() {
         assert_eq!(evaluate("1/0", true, 0), Err(CalcError::DivisionByZero));

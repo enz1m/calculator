@@ -18,6 +18,9 @@ use iced::widget::{Space, column, container, row};
 use iced::{Element, Length};
 
 pub(crate) fn root(app: &Calculator) -> Element<'_, Message> {
+    crate::about::INFO.host(app.about_open, main_view(app), Message::AppAbout)
+}
+fn main_view(app: &Calculator) -> Element<'_, Message> {
     let shell = enz_app_shell(move || {
         // Phone: a sideways swipe moves between Basic, Scientific and Convert (as the tabs do)
         if enzui_widgets::phone::is_phone() {
@@ -66,6 +69,9 @@ pub(crate) fn root(app: &Calculator) -> Element<'_, Message> {
                             tr("Keyboard Shortcuts"),
                             Message::OpenShortcuts,
                         ),
+                        crate::about::INFO.action(Message::AppAbout(
+                            enzui_widgets::about_dialog::AboutAction::Show,
+                        )),
                     ],
                     Message::ToggleMenu,
                 )
@@ -225,7 +231,7 @@ fn sheet(app: &Calculator) -> Element<'_, Message> {
                         )))
                         .size(26.0, 14.0)
                         .aria_label(format!("{} {result}", tr("Copy result")))
-                        .tooltip(tr("Copy result")),
+                        .tooltip(""),
                     enz_toolbar_icon("corner-up-left", Message::Recall(index))
                         .id(iced::advanced::widget::Id::from(format!(
                             "calculator-recall-{index}"
@@ -550,7 +556,7 @@ fn converter(app: &Calculator) -> Element<'_, Message> {
                         "calculator-conversion-copy"
                     ))
                     .aria_label(tr("Copy conversion result"))
-                    .tooltip(tr("Copy result")),
+                    .tooltip(""),
             ]
             .align_y(iced::Alignment::Center)
         )

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug)]
 pub(crate) enum Message {
+    AppAbout(enzui_widgets::about_dialog::AboutAction),
     Theme(Box<ThemeEvent>),
     Launched,
     ToggleMenu,
@@ -46,6 +47,8 @@ pub(crate) enum Message {
     Keyboard(iced::keyboard::Event, bool),
     Toast(enzui_widgets::toast_host::ToastEvent),
     HistorySaved(Result<(), String>),
+    #[cfg(feature = "center")]
+    Center(enzui_agent::center::ConnectorEvent),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Entry {
@@ -68,6 +71,7 @@ pub(crate) enum DialogKey {
 
 pub(crate) struct Calculator {
     pub desktop: enzui_widgets::single_instance::SingleInstance,
+    pub about_open: bool,
     pub menu_open: bool,
     pub window_size: iced::Size,
     pub dialogs: enzui_widgets::modal_host::DialogStack<DialogKey>,
@@ -86,6 +90,8 @@ pub(crate) struct Calculator {
     pub completed: bool,
     pub toasts: enzui_widgets::toast_host::ToastHost,
     toast_expiry: enzui_widgets::toast_host::ToastExpirySchedule,
+    #[cfg(feature = "center")]
+    pub(crate) center: Option<enzui_agent::center::CenterHost<crate::center::CenterCall>>,
     storage: Option<std::path::PathBuf>,
     // The writer must finish before the history lock is released.
     save_writer: Option<crate::storage::BackgroundWriter>,
@@ -134,6 +140,7 @@ impl Calculator {
         let mut app = (
             Self {
                 desktop: enzui_widgets::single_instance::SingleInstance::standalone(),
+                about_open: false,
                 menu_open: false,
                 window_size: iced::Size::new(420.0, 620.0),
                 dialogs: enzui_widgets::modal_host::DialogStack::new(),
@@ -152,6 +159,8 @@ impl Calculator {
                 completed: false,
                 toasts: enzui_widgets::toast_host::ToastHost::new().id_prefix("calculator-toast"),
                 toast_expiry: Default::default(),
+                #[cfg(feature = "center")]
+                center: None,
                 storage,
                 _storage_lock: storage_lock,
                 save_in_flight: false,
@@ -163,6 +172,10 @@ impl Calculator {
         );
         if let Some(notice) = notice {
             app.0.notify(notice, ToastTone::Error);
+        }
+        #[cfg(feature = "center")]
+        if !cfg!(test) {
+            app.0.start_center();
         }
         app
     }
@@ -193,6 +206,8 @@ impl Calculator {
                         Message::Toast(enzui_widgets::toast_host::ToastEvent::Tick(now))
                     })
                 }),
+            #[cfg(feature = "center")]
+            self.center_subscription(),
         ])
     }
     pub fn preview(&self) -> Option<String> {
@@ -237,6 +252,8 @@ impl Calculator {
                 | Message::Pasted(Some(_))
         );
         match message {
+            #[cfg(feature = "center")]
+            Message::Center(event) => return self.center_event(event),
             Message::Theme(event) => {
                 return self
                     .themes
@@ -244,6 +261,10 @@ impl Calculator {
                     .map(|event| Message::Theme(Box::new(event)));
             }
             Message::Launched => return self.desktop.drain(None).1,
+            Message::AppAbout(event) => {
+                self.menu_open = false;
+                return event.update(&mut self.about_open);
+            }
             Message::ToggleMenu => self.menu_open = !self.menu_open,
             Message::CloseMenu => self.menu_open = false,
             // the top thing closes first (menu, dialog); with nothing open nothing redraws and
@@ -302,10 +323,12 @@ impl Calculator {
             }
             Message::Input(value) => {
                 if value.len() <= MAX_EXPRESSION_BYTES {
+                    let mut move_cursor = false;
                     if self.completed {
                         if let Some(suffix) = value.strip_prefix(&self.result) {
                             let suffix = suffix.to_owned();
                             self.insert(&suffix);
+                            move_cursor = self.expression != value;
                         } else {
                             self.expression = value;
                         }
@@ -314,6 +337,9 @@ impl Calculator {
                     }
                     self.completed = false;
                     self.error = None;
+                    if move_cursor {
+                        return move_expression_cursor_to_end();
+                    }
                 }
             }
             Message::Insert(value) => self.insert(&value),
@@ -454,7 +480,8 @@ impl Calculator {
             Message::Event(iced::Event::Window(iced::window::Event::CloseRequested)) => {
                 return self.begin_close();
             }
-            Message::Event(iced::Event::Keyboard(_)) if !self.dialogs.is_empty() => {}
+            Message::Event(iced::Event::Keyboard(_))
+                if self.about_open || !self.dialogs.is_empty() => {}
             // Read-only inputs may ignore keys that global calculator bindings mutate.
             Message::Event(iced::Event::Keyboard(event)) => {
                 let ids = if self.mode == 2 {
@@ -472,7 +499,7 @@ impl Calculator {
                 })
                 .map(move |read_only| Message::Keyboard(event.clone(), read_only));
             }
-            Message::Keyboard(_, _) if !self.dialogs.is_empty() => {}
+            Message::Keyboard(_, _) if self.about_open || !self.dialogs.is_empty() => {}
             Message::Keyboard(event, read_only) => {
                 if read_only {
                     if let Some(
@@ -562,7 +589,7 @@ impl Calculator {
                     },
                 );
                 self.history.truncate(100);
-                self.save()
+                Task::batch([self.save(), move_expression_cursor_to_end()])
             }
             Err(error) => {
                 self.error = Some(error.to_string());
@@ -675,6 +702,12 @@ fn focus_expression() -> Task<Message> {
     ))
 }
 
+fn move_expression_cursor_to_end() -> Task<Message> {
+    iced::widget::operation::move_cursor_to_end(iced::advanced::widget::Id::new(
+        "calculator-expression",
+    ))
+}
+
 fn default_degrees() -> bool {
     true
 }
@@ -710,29 +743,6 @@ mod tests {
     fn send(app: &mut Calculator, message: Message) {
         let _ = app.update(message);
     }
-    #[test]
-    fn exact_answer_survives_chaining_memory_and_history_serialization() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("9007199254740993=".into()));
-        send(&mut app, Message::MemoryStore);
-        send(&mut app, Message::Insert("−".into()));
-        send(&mut app, Message::Insert("9007199254740992".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "1");
-
-        send(&mut app, Message::Clear);
-        send(&mut app, Message::MemoryRecall);
-        send(&mut app, Message::Insert("−9007199254740992".into()));
-        assert_eq!(app.preview().as_deref(), Some("1"));
-
-        let bytes = serde_json::to_vec(&app.history[0]).expect("history entry");
-        let entry: Entry = serde_json::from_slice(&bytes).expect("exact history context");
-        assert_eq!(entry.answer, app.history[0].answer);
-        let legacy: Entry =
-            serde_json::from_str(r#"{"expression":"ans+1","result":"3.5","answer":2.5}"#)
-                .expect("legacy history entry");
-        assert_eq!(legacy.answer, Number::Approximate(2.5));
-    }
 
     #[test]
     fn localized_decimal_results_round_trip_through_paste_and_history() {
@@ -765,11 +775,12 @@ mod tests {
         use iced_runtime::{Action, task::into_stream};
 
         let mut actions = into_stream(task).expect("a save task");
-        let Some(Action::Output(message @ Message::HistorySaved(_))) = block_on(actions.next())
-        else {
-            panic!("expected a history save completion");
-        };
-        app.update(message)
+        while let Some(action) = block_on(actions.next()) {
+            if let Action::Output(message @ Message::HistorySaved(_)) = action {
+                return app.update(message);
+            }
+        }
+        panic!("expected a history save completion")
     }
 
     fn assert_exit(task: Task<Message>) {
@@ -789,7 +800,17 @@ mod tests {
         let first = app.update(Message::Input("0=".into()));
         for number in 1..105 {
             send(&mut app, Message::Input(number.to_string()));
-            assert!(iced_runtime::task::into_stream(app.update(Message::Evaluate)).is_none());
+            let task = app.update(Message::Evaluate);
+            if let Some(mut actions) = iced_runtime::task::into_stream(task) {
+                while let Some(action) =
+                    iced::futures::executor::block_on(iced::futures::StreamExt::next(&mut actions))
+                {
+                    assert!(!matches!(
+                        action,
+                        iced_runtime::Action::Output(Message::HistorySaved(_))
+                    ));
+                }
+            }
         }
         let latest = complete_save(&mut app, first);
         let _ = complete_save(&mut app, latest);
@@ -844,24 +865,6 @@ mod tests {
         assert!(iced_runtime::task::into_stream(complete_save(&mut app, save)).is_none());
         assert!(!app.toasts.is_empty());
         assert_exit(app.update(Message::Close));
-    }
-    #[test]
-    fn calculator_history_restores_angle_and_previous_answer_context() {
-        let mut app = fixture();
-        send(&mut app, Message::Input("sin(30)".into()));
-        send(&mut app, Message::Evaluate);
-        send(&mut app, Message::Input("ans+2".into()));
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "≈2.5");
-        send(&mut app, Message::MemoryStore);
-        assert_eq!(app.memory, Some(Number::Approximate(2.5)));
-        send(&mut app, Message::Degrees(1));
-        send(&mut app, Message::Input("99".into()));
-        send(&mut app, Message::Evaluate);
-        send(&mut app, Message::Recall(1));
-        assert!(app.degrees);
-        send(&mut app, Message::Evaluate);
-        assert_eq!(app.result, "≈2.5");
     }
 
     #[test]

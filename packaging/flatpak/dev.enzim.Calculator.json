@@ -10,6 +10,8 @@
   "command": "enzim-calculator",
   "finish-args": [
     "--socket=wayland",
+    "--filesystem=xdg-run/enzui:ro",
+    "--filesystem=~/.local/state/enzui/apps/dev.enzim.Calculator.credential.json:ro",
     "--talk-name=org.a11y.Bus",
     "--device=dri"
   ],
@@ -21,8 +23,10 @@
       "name": "calculator",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --features center",
         "install -Dm755 target/release/enzim-calculator /app/bin/enzim-calculator",
+        "mkdir -p /app/share/enzui/agent-apps",
+        "/app/bin/enzim-calculator --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Calculator.json",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.desktop /app/share/applications/dev.enzim.Calculator.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calculator.metainfo.xml /app/share/metainfo/dev.enzim.Calculator.metainfo.xml",
         "install -Dm644 assets/calculator.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calculator.svg",
@@ -39,8 +43,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.16/calculator-cargo-vendor-0.1.16.tar.xz",
-          "sha256": "9906918116eab53fdfb9654ff65dbaa13c6ab451904842e76a9ff4f316b42dc7",
+          "url": "https://github.com/enz1m/calculator/releases/download/v0.1.22/calculator-cargo-vendor-0.1.22.tar.xz",
+          "sha256": "15a44bae66d16757974a9c21658ac177906c904638579e2f6f0de5ef115e4605",
           "strip-components": 1
         },
         {
