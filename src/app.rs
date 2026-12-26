@@ -267,9 +267,8 @@ impl Calculator {
             }
             Message::ToggleMenu => self.menu_open = !self.menu_open,
             Message::CloseMenu => self.menu_open = false,
-            // Close the top overlay first (menu, dialog); at the root screen, minimize
-            // explicitly so a rapid second Back right after keyboard dismissal never gets
-            // swallowed by a resize commit cancelling the compositor's fallback timer.
+            // the top thing closes first (menu, dialog); with nothing open nothing redraws and
+            // the compositor leaves the app
             Message::PhoneBack => {
                 if self.menu_open {
                     self.menu_open = false;
@@ -278,10 +277,6 @@ impl Calculator {
                         .dialogs
                         .dismiss(&key, enzui_core::modal::DismissCause::Escape)
                         .1;
-                } else {
-                    return iced::window::latest().then(|id| {
-                        id.map_or_else(Task::none, |id| iced::window::minimize(id, true))
-                    });
                 }
             }
             Message::OpenShortcuts => {
