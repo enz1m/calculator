@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25 — 2026-12-30
+
+- The first window uses your chosen light or dark colors immediately. The app also redraws more reliably with software rendering.
+
 ## 0.1.24 — 2026-12-26
 
 - In full screen, the app reaches every edge of the screen.
