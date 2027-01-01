@@ -92,3 +92,7 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 Licensed under [MIT](LICENSE).
+
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
